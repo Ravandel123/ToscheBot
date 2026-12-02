@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 function fakeMessage(): { message: Message; reply: ReturnType<typeof vi.fn> } {
-   const reply = vi.fn<(content: string) => Promise<void>>().mockResolvedValue(undefined);
+   const reply = vi.fn<(payload: { content: string }) => Promise<void>>().mockResolvedValue(undefined);
    const message = { reply, channel: { isSendable: () => false } } as unknown as Message;
    return { message, reply };
 }
@@ -33,7 +33,7 @@ describe('defineRandomResponseCommand', () => {
       const command = defineRandomResponseCommand({ name: 'a', description: 'x', responses: ['first', 'second'] });
       await command.execute(message, []);
 
-      expect(reply).toHaveBeenCalledWith('first');
+      expect(reply).toHaveBeenCalledWith(expect.objectContaining({ content: 'first' }));
    });
 
    it('includes dynamically generated extra responses', async () => {
@@ -48,7 +48,7 @@ describe('defineRandomResponseCommand', () => {
       });
       await command.execute(message, []);
 
-      expect(reply).toHaveBeenCalledWith('dynamic');
+      expect(reply).toHaveBeenCalledWith(expect.objectContaining({ content: 'dynamic' }));
    });
 
    it('never appends the funny tic to a URL response', async () => {
@@ -63,6 +63,6 @@ describe('defineRandomResponseCommand', () => {
       });
       await command.execute(message, []);
 
-      expect(reply).toHaveBeenCalledWith('https://example.com/gif');
+      expect(reply).toHaveBeenCalledWith(expect.objectContaining({ content: 'https://example.com/gif' }));
    });
 });

@@ -54,7 +54,7 @@ the *extremes* (a lopsided matchup, a maxed build) as well as the average case. 
 alone can't settle it, **verify empirically** — a throwaway simulation over representative
 scenarios, read the distribution, tune the constants against it (combat momentum, `combat.md`
 D42, is the worked example). This is the owner's standing instruction for all new/changed work;
-the full statement lives in `CLAUDE.md`'s "Working agreement".
+the full statement lives in `AGENTS.md`'s "Working agreement".
 
 Topic files:
 
@@ -71,10 +71,11 @@ Topic files:
 | [conversations.md](conversations.md) | **Dialogue** as a durable multi-step event: options gated on / awarding traits/rep/checks, memory, quests |
 | [professions.md](professions.md) | **Foraging** (identification + misidentification), **fishing**, **gardening**, **cooking** (flavor/texture/likes) |
 | [npcs.md](npcs.md) | **NPCs** = `ownerId:null` Characters: seeding script, hourly behavior CRON, trade, teaming, conversation |
-| [images.md](images.md) | **Optional art** for events/places/characters: text-first with graceful fallback, place variants keyed on weather/time-of-day (presentation, not a mechanic) |
+| [games.md](games.md) | **Gaming tables**: games several players play together (the table, its clock, what is public and what is private); **tavern blackjack** (draft) |
+| [images.md](images.md) | **Optional art** for events/places/characters: text-first with graceful fallback, place variants keyed on weather/time-of-day, **art sets** (AI / handmade / none per player), **playing cards drawn in layers** (presentation, not a mechanic) |
 
 Engineering conventions that are *not* game rules (tech stack, concurrency model, file layout,
-how commands/components/services are wired) stay in the root [`CLAUDE.md`](../CLAUDE.md) —
+how commands/components/services are wired) stay in the root [`AGENTS.md`](../AGENTS.md) —
 this folder is about *what the game is*, not *how the bot is built*.
 
 ---
@@ -152,7 +153,7 @@ The world is run by the **bot** (exploration, travel, encounters) plus the **Imp
 ## Status at a glance
 
 The cross-system status — what is built, what has no consumer yet, what is design-only — lives
-in the repo-root `CLAUDE.md` ("Status") and [`PLAN.md`](../PLAN.md), so it is kept in one place. *(This
+in the repo-root `AGENTS.md` ("Status") and [`PLAN.md`](../PLAN.md), so it is kept in one place. *(This
 section used to carry its own summary; it described 2026-07-05 and still listed the duel
 engine, NPC seeding, foraging and dialogue as unbuilt after all four had shipped.)*
 
@@ -287,6 +288,6 @@ deletion — the content it pointed to is here, in the relevant topic file, not 
 > with a topic file in this folder, the topic file wins. Use it only to look up how a decision
 > was originally framed.
 
-Root `CLAUDE.md` still owns the bot's engineering conventions, and root `DECISIONS.md` the decision log for
+Root `AGENTS.md` still owns the bot's engineering conventions, and root `DECISIONS.md` the decision log for
 non-game infrastructure calls (D1–D11, D14, D17, D18, D22–D24, D29, D30 and similar) — those
 never moved.

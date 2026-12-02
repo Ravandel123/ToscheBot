@@ -3,7 +3,7 @@ import { ActivitySession, type ActivitySessionDoc, type ActivityType } from '../
 
 // The activity-agnostic durability layer. Specific activities (duel,
 // exploration) own the `state` shape and the game logic; this service only knows
-// how to persist steps crash-safely. Sessions never expire. No mechanics here.
+// how to persist steps crash-safely. It never expires a session by itself. No mechanics here.
 export const activitySessionService = {
    /** Opens a new active session for the (sorted) participants. */
    async create(type: ActivityType, participantIds: string[], initialState: Record<string, unknown> = {}): Promise<ActivitySessionDoc> {
@@ -55,16 +55,21 @@ export const activitySessionService = {
       ).lean<ActivitySessionDoc>();
    },
 
-   /** Ends a session cleanly — the caller has already committed the outcome to the character(s). */
-   async complete(id: string): Promise<void> {
-      await ActivitySession.deleteOne({ _id: id });
+   /** Ends a session cleanly — the caller has already committed the outcome to
+    *  the character(s). Returns whether THIS call removed it: a finish replayed
+    *  by a double-click or after a restart runs its one-time side effects
+    *  (a chronicle line, a counter) only on true. */
+   async complete(id: string): Promise<boolean> {
+      const result = await ActivitySession.deleteOne({ _id: id });
+      return result.deletedCount === 1;
    },
 
    /** Ends a session by its exit (or the owner's `h!session`). Returns whether
     *  THIS call removed it — the caller applies the exit's consequences only on
-    *  true, so a double-click cannot charge them twice. */
-   async abandon(id: string): Promise<boolean> {
-      const result = await ActivitySession.deleteOne({ _id: id, status: 'active' });
+    *  true, so a double-click cannot charge them twice. With `expectedStep`
+    *  the exit only wins if no step was taken since the exit button was shown. */
+   async abandon(id: string, expectedStep?: number): Promise<boolean> {
+      const result = await ActivitySession.deleteOne({ _id: id, status: 'active', ...(expectedStep === undefined ? {} : { step: expectedStep }) });
       return result.deletedCount === 1;
    },
 };

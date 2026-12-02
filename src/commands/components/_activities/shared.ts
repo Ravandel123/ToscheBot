@@ -20,21 +20,37 @@ interface OptionButton {
 }
 
 /** One button per option, then the exit button, in rows of five. `exitAction`
- *  is the customId action the handler routes its exit on. */
-export function optionRows(sessionId: string, options: readonly OptionButton[], exitAction: string, exit: ActivityExit): ComponentRow[] {
+ *  is the customId action the handler routes its exit on. Every button names
+ *  the step it was drawn at (`activity:<action>:<sessionId>:<step>[:<option>]`),
+ *  so a button from an older screen can never act on a later step — even one
+ *  that offers an option with the same id. */
+export function optionRows(session: Pick<ActivitySessionDoc, '_id' | 'step'>, options: readonly OptionButton[], exitAction: string, exit: ActivityExit): ComponentRow[] {
+   const prefix = (action: string): string => `activity:${action}:${session._id}:${session.step}`;
+
    return buttonRows([
       ...options.map((option) =>
-         new ButtonBuilder().setCustomId(`activity:opt:${sessionId}:${option.id}`).setLabel(option.label).setEmoji(option.emoji).setStyle(ButtonStyle.Primary),
+         new ButtonBuilder().setCustomId(`${prefix('opt')}:${option.id}`).setLabel(option.label).setEmoji(option.emoji).setStyle(ButtonStyle.Primary),
       ),
-      new ButtonBuilder().setCustomId(`activity:${exitAction}:${sessionId}`).setLabel(exit.label).setEmoji(exit.emoji).setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId(prefix(exitAction)).setLabel(exit.label).setEmoji(exit.emoji).setStyle(ButtonStyle.Secondary),
    ]);
 }
 
-/** Ends the session by its exit. Only the call that removed the session
- *  applies the exit's consequences, so a double-click cannot charge them twice. */
-export async function takeExit(session: ActivitySessionDoc, characterId: string, exit: ActivityExit): Promise<void> {
-   if (await activitySessionService.abandon(session._id) && exit.traits)
+/** Whether a button's step argument (see `optionRows`) is the session's current step. */
+export function isCurrentStep(session: Pick<ActivitySessionDoc, 'step'>, stepArg: string | undefined): boolean {
+   return stepArg !== undefined && Number(stepArg) === session.step;
+}
+
+/** Ends the session by its exit, if no step was taken since `session` was
+ *  read. Only the call that removed the session applies the exit's
+ *  consequences, so a double-click cannot charge them twice. Returns whether
+ *  this call took the exit. */
+export async function takeExit(session: ActivitySessionDoc, characterId: string, exit: ActivityExit): Promise<boolean> {
+   if (!await activitySessionService.abandon(session._id, session.step))
+      return false;
+
+   if (exit.traits)
       await characterService.applyTraitDeltas(characterId, exit.traits);
+   return true;
 }
 
 /** A stale click (double-click, replay, a retired option): repaint whatever is

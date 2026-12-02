@@ -38,6 +38,9 @@ export interface CharacterDoc {
    ownerId: string | null; // Account._id, or null for an NPC
    approvalStatus: ApprovalStatus;
    rejectionReason?: string;
+   // The petition now pending, named on its decree's buttons: a verdict from
+   // an older decree (before a rejection and a resubmission) cannot decide it.
+   petitionId?: string;
    identity: CharacterIdentity;
    locationId: string; // → LocationId (resolved with a fallback at read time)
    resources: Record<ResourceKey, ResourceState>;
@@ -112,6 +115,7 @@ const characterSchema = new Schema({
    ownerId: { type: String, default: null, index: true },
    approvalStatus: { type: String, required: true, default: 'draft' },
    rejectionReason: { type: String },
+   petitionId: { type: String },
    identity: {
       name: { type: String, required: true },
       race: { type: String, default: null },

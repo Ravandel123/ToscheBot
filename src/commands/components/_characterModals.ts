@@ -87,10 +87,11 @@ export function readBodyModal(interaction: ModalSubmitInteraction): Record<'heig
    };
 }
 
-/** Reason prompt shown when the owner clicks Reject. Carries the decree message id so it can be edited afterwards. */
-export function buildRejectReasonModal(characterId: string, messageId: string): ModalBuilder {
+/** Reason prompt shown when the owner clicks Reject. Carries the decree message id so it can be edited afterwards,
+ *  and the petition id (empty for a decree older than petition ids). */
+export function buildRejectReasonModal(characterId: string, messageId: string, petitionId: string): ModalBuilder {
    return new ModalBuilder()
-      .setCustomId(`character:reject-reason:${characterId}:${messageId}`)
+      .setCustomId(`character:reject-reason:${characterId}:${messageId}:${petitionId}`)
       .setTitle('Reject petition')
       .addLabelComponents(field('reason', 'Reason for rejection', TextInputStyle.Paragraph, { required: true, max: REASON_MAX_LENGTH }));
 }

@@ -5,6 +5,7 @@
 import { ComponentType } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { buildBodyModal, buildIdentityModal, buildRejectReasonModal } from './_characterModals.js';
+import { newPetitionId } from '../../game/character/identity.js';
 import { buildSettingModal } from './_profileModals.js';
 import type { CharacterIdentity } from '../../db/models/character.js';
 
@@ -22,7 +23,7 @@ describe('modal builders serialize (post-action-row Label components)', () => {
       ['identity (fresh)', () => buildIdentityModal({ customId: 'character:create', title: 'New character' })],
       ['identity (prefilled)', () => buildIdentityModal({ customId: 'character:panel-save:x', title: 'Edit', prefill: IDENTITY })],
       ['body', () => buildBodyModal({ customId: 'character:panel-save-body:x', prefill: { heightCm: 180, weightKg: 80, age: 30 } })],
-      ['reject reason', () => buildRejectReasonModal('char-id', 'msg-id')],
+      ['reject reason', () => buildRejectReasonModal('char-id', '123456789012345678', newPetitionId())],
       ['profile country (empty)', () => buildSettingModal('country', null)],
       ['profile timezone (prefilled)', () => buildSettingModal('timezone', 'Europe/Warsaw')],
    ] as const;

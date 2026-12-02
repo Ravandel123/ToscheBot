@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
-// Layer-1 test harness (CLAUDE.md "Testing against a real DB"): spins up a real,
+// DB-test harness (AGENTS.md "Testing", layer 2): spins up a real,
 // throwaway `mongod` in memory so service tests exercise the ACTUAL Mongo queries
 // — aggregation-pipeline clamps, `$max`-guarded transitions, step-guarded
 // optimistic updates — none of which a hand-mock could verify. No Atlas, no

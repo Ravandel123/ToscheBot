@@ -206,6 +206,20 @@ describe('characterService approval lifecycle guards (D13)', () => {
       expect(await characterService.submitForApproval(character._id)).toBe(true);
       expect((await characterService.get(character._id))?.rejectionReason).toBeUndefined();
    });
+
+   it('lets only the decree of the pending petition decide it', async () => {
+      const character = await freshCharacter();
+      await characterService.submitForApproval(character._id, 'first');
+      await characterService.reject(character._id, 'try again', 'first');
+      await characterService.submitForApproval(character._id, 'second');
+
+      // The first decree's buttons are still in the channel.
+      expect(await characterService.approve(character._id, 'first')).toBe(false);
+      expect(await characterService.reject(character._id, 'stale', 'first')).toBe(false);
+      expect((await characterService.get(character._id))?.approvalStatus).toBe('pending');
+
+      expect(await characterService.approve(character._id, 'second')).toBe(true);
+   });
 });
 
 describe('characterService.applyEffect', () => {

@@ -41,10 +41,11 @@ export function buildDecreeEmbed(character: CharacterDoc): EmbedBuilder {
    return embed;
 }
 
-export function buildDecreeButtons(characterId: string): ComponentRow {
+/** The verdict buttons of one petition (`petitionId`), so they can only ever decide that one. */
+export function buildDecreeButtons(characterId: string, petitionId: string): ComponentRow {
    return actionRow(
-      new ButtonBuilder().setCustomId(`character:approve:${characterId}`).setLabel('Approve').setStyle(ButtonStyle.Success).setEmoji('✅'),
-      new ButtonBuilder().setCustomId(`character:reject:${characterId}`).setLabel('Reject').setStyle(ButtonStyle.Danger).setEmoji('❌'),
+      new ButtonBuilder().setCustomId(`character:approve:${characterId}:${petitionId}`).setLabel('Approve').setStyle(ButtonStyle.Success).setEmoji('✅'),
+      new ButtonBuilder().setCustomId(`character:reject:${characterId}:${petitionId}`).setLabel('Reject').setStyle(ButtonStyle.Danger).setEmoji('❌'),
    );
 }
 

@@ -18,6 +18,14 @@ describe('parseBackupDump', () => {
       expect(() => parseBackupDump('{"foo": 1}')).toThrow('Not a Tosche backup dump');
    });
 
+   it('rejects a dump that would fail half-way: a repeated _id, or a document without one', () => {
+      const dump = (docs: unknown[]): string => JSON.stringify({ takenAt: '2026-11-30T00:00:00.000Z', collections: { characters: docs } });
+
+      expect(() => parseBackupDump(dump([{ _id: 'a' }, { _id: 'a' }]))).toThrow('appears twice');
+      expect(() => parseBackupDump(dump([{ name: 'no id' }]))).toThrow('not a document with an _id');
+      expect(() => parseBackupDump(dump([{ _id: 'a' }, { _id: 'b' }]))).not.toThrow();
+   });
+
    it('revives dates in a legacy plain-JSON dump', async () => {
       await characterService.create(OWNER, { name: 'Legacy', race: 'canid' });
       const legacyFile = JSON.stringify(await buildBackupDump()); // the pre-EJSON file format

@@ -25,7 +25,7 @@ export default tseslint.config(
          perfectionist,
       },
       rules: {
-         // --- Formatting (the CLAUDE.md "Code style" section, machine-enforced) ---
+         // --- Formatting (the AGENTS.md "Code style" section, machine-enforced) ---
          '@stylistic/indent': ['error', 3, { SwitchCase: 1 }],
          '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
          '@stylistic/semi': ['error', 'always'],

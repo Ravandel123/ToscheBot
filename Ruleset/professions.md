@@ -89,7 +89,7 @@ recognize:
   auto-managed by default (pillar 6).
 
 ### Fishing — rods, lures, and per-water tables ✅ direction (ported & bounded)
-Reworks the old bot's fishing (root `CLAUDE.md`'s OldBot reference) onto the new spine:
+Reworks the old bot's fishing (root `AGENTS.md`'s OldBot reference) onto the new spine:
 - **Gear modifies the roll and the table.** A **rod** type and a **lure/bait** (items —
   items-equipment.md) shift the fishing check and/or bias the fish table (a fly lure favors
   surface fish; a deep rig reaches bigger quarry). Better gear = better odds/rarer fish, a real

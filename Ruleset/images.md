@@ -35,6 +35,9 @@ art is **absent**.
   item layered on a paper-doll). Same optional-with-fallback rule: if compositing isn't available or
   a layer is missing, degrade to the base image (or text). 🟡 The rendering seam is built and
   verified on Sparkedhost (D46) — see Ruleset §Compositing; no art catalog or consumer yet.
+- **Who made a picture matters** (owner, 2026-12-02): every file is tagged AI or handmade,
+  and each player picks all / handmade only / none — see §Art sets. Playing cards are built
+  from layers, never generated whole — see §Playing cards.
 - **Already present today:** a player character carries an optional `identity.avatarUrl` (shown
   as an embed thumbnail, blank = none) — the first, working instance of "optional image + text
   fallback". The compositing *seam* also exists (D46); place/event/NPC/champion art, variation
@@ -100,6 +103,73 @@ This is the one image topic that is a *capability*, not just art delivery: it tu
 **readout of state** (a live map, a marked body, a paper-doll), which is why the owner flags it as
 needed infrastructure rather than a nice-to-have garnish.
 
+### Art sets — AI art, handmade art, no art ✅ direction (owner, 2026-12-02) / 🟡 shape
+Some members do not want to see AI-generated pictures. Every picture therefore records
+**who made it**, and each player chooses what they are shown. Nothing is built yet; this is
+the shape the code must take from the first piece of art on, so it never has to be
+retrofitted.
+
+- **Every asset file is tagged** in the catalog: `by: 'ai'` or `by: 'human'`. One asset id
+  may have both files — a handmade piece added later sits beside the AI one; nothing is
+  renamed and no stored data changes.
+- **A per-account setting `art`** (server-wide, like units), three values 🟡:
+
+  | Value | Shows |
+  |---|---|
+  | `all` (default 🟡) | the handmade file if there is one, else the AI one |
+  | `handmade` | handmade files only; where none exists, the **placeholder** |
+  | `none` | no decorative pictures at all — text, and the drawn game pieces below |
+
+- **Placeholders are drawn by code**, never generated: a plain frame, a shape, a name. When
+  someone draws the real piece (or lets their work be used), it is added as a `human` file
+  and replaces the placeholder for everyone who chose `handmade` — a catalog edit, nothing
+  else.
+- **Game information is never only a picture.** Cards, totals and outcomes are always in
+  the text as well, so `none` loses nothing but looks.
+
+**The hard part: a public message has one picture for everyone.** A table message is seen
+by the whole channel, so it cannot follow each viewer's setting. 🟡 Proposed:
+1. A public message is painted in the **server's default set** (an owner setting).
+2. Every public game message has a **🖼️ My view** button: it answers privately with the
+   same picture in the clicker's own set (or the text only, for `none`). That private copy
+   does not update by itself; pressing again shows the newest state.
+3. If the owner prefers it: a table whose seated players include anyone on `handmade` is
+   painted in the handmade set for everyone, since they are the ones who must look at it.
+
+Private panels (`/play`, the pack, a portrait on a profile) simply follow the viewer's
+setting.
+
+### Playing cards — drawn in layers 🟡 (owner's idea, 2026-12-02)
+Cards are not 52 finished pictures. A card is **put together when it is drawn**, from a few
+parts, so a new deck style is a handful of files and the numbers can never be wrong:
+
+| Layer | What | Comes from |
+|---|---|---|
+| 1. Blank | The card shape: paper, frame, rounded corners | asset `card.blank` (any set) — or drawn by code |
+| 2. Index | Rank (A, 2…10, J, Q, K) and a small suit symbol in two opposite corners | **always code** — the bundled font and the suit symbol |
+| 3. Pips (A–10) | The suit symbol repeated as many times as the rank, at fixed spots | symbol asset `card.pip.<suit>`, placed by a code table of positions — or a drawn shape |
+| 3. Court (J, Q, K) | A portrait in the window of the card | asset `card.court.<suit>.<rank>` — or a placeholder: a large letter over the suit symbol |
+| Back | The reverse, for the dealer's hidden card | asset `card.back` — or the drawn lattice of today |
+
+Rules:
+- **No text or numbers come from a generator.** Generated pictures get counts and letters
+  wrong; ranks, indices and pip counts are always drawn by code.
+- **Pip positions are a fixed table** (the classic layouts: 2 in a column, 3 in a column,
+  4 in the corners …; the lower half turned upside down), so a six always shows six.
+- **Every layer has a drawn fallback**, so the deck works with no files at all — that is
+  also the `none` set and the placeholder of the `handmade` set.
+- **Suits from the setting** 🟡: Paws, Leaves, Fish, Acorns (the owner's sketch). Four
+  colours rather than two red/two black, so suits read apart at phone size. One idea: each
+  suit's court is one of the peoples (e.g. Fish — lutren, Acorns — tamian), so the deck is
+  Deltrada's own.
+- **One master size** (about 200×280 px), cached per set and card; the table picture scales
+  and turns the cached card, it does not redraw it.
+
+What an artist (or a generator) is asked for — each on a transparent background, no text:
+the blank, four suit symbols, the back, and the court portraits. Court portraits are the
+expensive part (12 in one consistent style); a first deck can do with placeholders and add
+portraits one suit at a time.
+
 ### Why a code-side catalog, not filenames in the DB (D10)
 Following the project's content-vs-state split: the DB stores only *which* place/event/character
 (a stable id it already stores), never *which file*. The mapping id → image (and id + weather +
@@ -111,7 +181,15 @@ before the art existed renders identically (just text) until the catalog gains a
 
 ## Open questions
 
-- ~~**Hosting / delivery**~~ **Decided (D46, 2026-07-11):** split by *purpose*, not one global
+- **Hosting — changed by D66 (owner, 2026-12-02):** large art lives in a **Cloudflare R2**
+  bucket, not in git; the repo keeps only small files the code needs to run and test (fonts,
+  card layers such as suit symbols). The bot fetches a remote file on first use into a local
+  cache and draws from there; a missing or unreachable file falls back to the drawn
+  placeholder (§Art sets), so a render never fails. A used key never changes. 🟡 Open: a
+  public bucket (no secret on the bot, Discord can show a link directly) or a private one
+  (keys in `.env`); where the cache lives on the host; whether to fetch everything at
+  start-up or each file on first use. The D46 text below stays for its reasons only.
+- ~~**Hosting / delivery**~~ **Decided (D46, 2026-07-11), replaced for large art by D66:** split by *purpose*, not one global
   choice. Anything the bot's own renderer draws layers **ON** (map bases, avatar-frame overlays,
   board/piece art) is **repo-committed** under `assets/images/`, resolved by a code-side catalog
   (id → relative path, D10) and loaded by local path — the render happens inside a request, so it

@@ -16,6 +16,11 @@ export const MAX_MESSAGE_LENGTH = 2000;
 /** Spread into a reply to make it visible to the clicker only. */
 export const ephemeral = { flags: MessageFlags.Ephemeral } as const;
 
+/** Whether a message is one only its recipient sees. */
+export function isEphemeralMessage(message: Message): boolean {
+   return message.flags.has(MessageFlags.Ephemeral);
+}
+
 export type ComponentRow = ActionRowBuilder<MessageActionRowComponentBuilder>;
 
 /** A panel message: embeds and their component rows, spread into reply/update/editReply. */
@@ -113,18 +118,24 @@ export function chunkMessage(content: string, maxLength = MAX_MESSAGE_LENGTH): s
    return chunks;
 }
 
+/** Who a bot reply may ping. 'users' lets a fun command ping the person it
+ *  names; 'none' is for text the bot did not write itself (the AI persona).
+ *  Neither ever pings @everyone, @here or a role, whatever the text says. */
+export type ReplyMentions = 'users' | 'none';
+
 /**
  * Replies with `content`, transparently splitting overlong output across
  * multiple messages (first as a reply, the rest as channel sends).
  */
-export async function replyChunked(message: Message, content: string): Promise<void> {
+export async function replyChunked(message: Message, content: string, mentions: ReplyMentions = 'users'): Promise<void> {
    if (!content)
       return;
 
+   const allowedMentions = { parse: mentions === 'users' ? ['users' as const] : [], repliedUser: true };
    const [first, ...rest] = chunkMessage(content);
-   await message.reply(first);
+   await message.reply({ content: first, allowedMentions });
 
    for (const chunk of rest)
       if (message.channel.isSendable())
-         await message.channel.send(chunk);
+         await message.channel.send({ content: chunk, allowedMentions });
 }

@@ -3,11 +3,12 @@ import type {
    ModalSubmitInteraction,
    StringSelectMenuInteraction,
 } from 'discord.js';
+import { newPetitionId } from '../../game/character/identity.js';
 import type { ComponentHandler } from '../../types/interactions.js';
 import { config } from '../../config.js';
 import { settings } from '../../settings.js';
 import { characterService } from '../../db/services/characterService.js';
-import { accountService } from '../../db/services/accountService.js';
+import { accountLockId, accountService } from '../../db/services/accountService.js';
 import { canEdit, canSubmit, MAX_CHARACTERS_PER_ACCOUNT } from '../../game/character/rules.js';
 import { creationStep, firstIncompleteStep, type CreationStep } from '../../game/character/creationSteps.js';
 import { adjustAllocation, allocationFrom, effectiveAttributes, emptyAllocation, type AttributeAllocation } from '../../game/character/attributes.js';
@@ -38,7 +39,7 @@ export default {
          if (action === 'create') return handleCreateModal(client, interaction);
          if (action === 'panel-save') return handlePanelSave(interaction, rest[0]);
          if (action === 'panel-save-body') return handleBodySave(interaction, rest[0]);
-         if (action === 'reject-reason') return handleRejectReason(client, interaction, rest[0], rest[1]);
+         if (action === 'reject-reason') return handleRejectReason(client, interaction, rest[0], rest[1], rest[2]);
          return;
       }
 
@@ -49,8 +50,8 @@ export default {
          if (action === 'panel-submit') return handlePanelSubmit(interaction, rest[0]);
          if (action === 'panel-attr') return handleAttributeAdjust(interaction, rest[0], rest[1], rest[2]);
          if (action === 'panel-attr-reset') return handleAttributeReset(interaction, rest[0], rest[1]);
-         if (action === 'approve') return handleApprove(client, interaction, rest[0]);
-         if (action === 'reject') return handleRejectButton(interaction, rest[0]);
+         if (action === 'approve') return handleApprove(client, interaction, rest[0], rest[1]);
+         if (action === 'reject') return handleRejectButton(interaction, rest[0], rest[1]);
          if (action === 'sheet') return handleSheetRefresh(client, interaction, rest[0], rest[1]);
          return;
       }
@@ -67,17 +68,27 @@ export default {
 // --- Creation panel ---------------------------------------------------------
 
 async function handleCreateModal(client: ToscheClient, interaction: ModalSubmitInteraction): Promise<void> {
-   if (await characterService.countOwned(interaction.user.id) >= MAX_CHARACTERS_PER_ACCOUNT) {
-      await interaction.reply({ content: `You already command ${MAX_CHARACTERS_PER_ACCOUNT} characters — the maximum.`, ...ephemeral });
+   const userId = interaction.user.id;
+   await interaction.deferReply(ephemeral);
+
+   // Serialized per account: two submits at once must not both pass the cap.
+   const result = await client.locks.runExclusive([accountLockId(userId)], async () => {
+      if (await characterService.countOwned(userId) >= MAX_CHARACTERS_PER_ACCOUNT)
+         return null;
+
+      const character = await characterService.create(userId, readIdentityModal(interaction));
+      const switched = await accountService.setActiveCharacter(userId, interaction.user.displayName, character._id, client.locks);
+      return { character, switched: switched.ok };
+   });
+
+   if (!result) {
+      await interaction.editReply({ content: `You already command ${MAX_CHARACTERS_PER_ACCOUNT} characters — the maximum.` });
       return;
    }
 
-   const identity = readIdentityModal(interaction);
-   const character = await characterService.create(interaction.user.id, identity);
-   await accountService.setActiveCharacter(interaction.user.id, interaction.user.displayName, character._id, client.locks);
-
    // Land straight on the panel — pick a race and submit, all in one place.
-   await interaction.reply({ ...buildCharacterPanel(character), ...ephemeral });
+   const note = result.switched ? '' : '⚠️ Your current character is in the middle of something, so it stays the one you control. Switch with `/character switch` once it is free.';
+   await interaction.editReply({ ...buildCharacterPanel(result.character), ...(note ? { content: note } : {}) });
 }
 
 // --- Wizard navigation -------------------------------------------------
@@ -301,11 +312,13 @@ async function handlePanelSubmit(interaction: ButtonInteraction, characterId: st
       return;
    }
 
-   await channel.send({ embeds: [buildDecreeEmbed(character)], components: [buildDecreeButtons(characterId)] });
+   const petitionId = newPetitionId();
+   await channel.send({ embeds: [buildDecreeEmbed(character)], components: [buildDecreeButtons(characterId, petitionId)] });
 
    // Guarded transition: a double-click races here — the loser posted a
-   // duplicate decree (its buttons will report "no longer pending" when used).
-   if (!await characterService.submitForApproval(characterId)) {
+   // duplicate decree, whose petition id never became the pending one (its
+   // buttons will report "no longer pending" when used).
+   if (!await characterService.submitForApproval(characterId, petitionId)) {
       await interaction.reply({ content: 'That petition was already filed.', ...ephemeral });
       return;
    }
@@ -315,7 +328,7 @@ async function handlePanelSubmit(interaction: ButtonInteraction, characterId: st
 
 // --- Owner verdict flows ----------------------------------------------------
 
-async function handleApprove(client: ToscheClient, interaction: ButtonInteraction, characterId: string): Promise<void> {
+async function handleApprove(client: ToscheClient, interaction: ButtonInteraction, characterId: string, petitionId: string | undefined): Promise<void> {
    if (!isOwner(interaction)) {
       await interaction.reply({ content: 'Only the Imperator passes judgement.', ...ephemeral });
       return;
@@ -330,7 +343,7 @@ async function handleApprove(client: ToscheClient, interaction: ButtonInteractio
 
    // Guarded: this decree may be stale (petition already decided, or the
    // character was rejected and re-edited since). Never approve those.
-   if (!await characterService.approve(characterId)) {
+   if (!await characterService.approve(characterId, petitionId)) {
       await interaction.update({ components: [] });
       await interaction.followUp({ content: 'That petition is no longer pending — it was already decided or has changed since.', ...ephemeral });
       return;
@@ -341,17 +354,17 @@ async function handleApprove(client: ToscheClient, interaction: ButtonInteractio
    await notifyPlayer(client, character, 'approved');
 }
 
-async function handleRejectButton(interaction: ButtonInteraction, characterId: string): Promise<void> {
+async function handleRejectButton(interaction: ButtonInteraction, characterId: string, petitionId: string | undefined): Promise<void> {
    if (!isOwner(interaction)) {
       await interaction.reply({ content: 'Only the Imperator passes judgement.', ...ephemeral });
       return;
    }
 
    // The reason modal carries the decree message id so we can edit it after.
-   await interaction.showModal(buildRejectReasonModal(characterId, interaction.message.id));
+   await interaction.showModal(buildRejectReasonModal(characterId, interaction.message.id, petitionId ?? ''));
 }
 
-async function handleRejectReason(client: ToscheClient, interaction: ModalSubmitInteraction, characterId: string, messageId: string): Promise<void> {
+async function handleRejectReason(client: ToscheClient, interaction: ModalSubmitInteraction, characterId: string, messageId: string, petitionId: string | undefined): Promise<void> {
    if (!isOwner(interaction)) {
       await interaction.reply({ content: 'Only the Imperator passes judgement.', ...ephemeral });
       return;
@@ -364,7 +377,7 @@ async function handleRejectReason(client: ToscheClient, interaction: ModalSubmit
       return;
    }
 
-   if (!await characterService.reject(characterId, reason)) {
+   if (!await characterService.reject(characterId, reason, petitionId || undefined)) {
       await interaction.reply({ content: 'That petition is no longer pending — it was already decided or has changed since.', ...ephemeral });
       return;
    }

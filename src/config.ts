@@ -1,10 +1,15 @@
 import type { BotConfig } from './types/core.js';
 
+// Set ENV_FILE to load an alternate env file (e.g. `.env.production` to run
+// the live Tosche config locally instead of the default local/Tyril `.env`).
+// A file named that way must load: falling back to whatever the shell or host
+// happens to hold could point a script at the wrong bot or database.
+const envFile = process.env.ENV_FILE;
 try {
-   // Set ENV_FILE to load an alternate env file (e.g. `.env.production` to run
-   // the live Tosche config locally instead of the default local/Tyril `.env`).
-   process.loadEnvFile(process.env.ENV_FILE);
-} catch {
+   process.loadEnvFile(envFile);
+} catch (error) {
+   if (envFile)
+      throw new Error(`ENV_FILE is set to '${envFile}', but it could not be loaded.`, { cause: error });
    // No .env file — environment variables come from the host (e.g. the VPS service).
 }
 

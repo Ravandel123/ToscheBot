@@ -37,7 +37,27 @@ export function parseBackupDump(text: string): BackupDump {
 
    if (!text.includes('"$date"'))
       reviveIsoDates(parsed.collections);
+   checkDocuments(parsed);
    return parsed;
+}
+
+/** Rejects a dump that would fail half-way through a restore — after the
+ *  database was already wiped: every document must be an object with an
+ *  `_id`, and no `_id` may repeat within a collection. Runs before anything
+ *  connects, so a bad file never touches the database. */
+function checkDocuments(dump: BackupDump): void {
+   for (const [name, docs] of Object.entries(dump.collections)) {
+      const seen = new Set<string>();
+      for (const [index, doc] of docs.entries()) {
+         if (typeof doc !== 'object' || doc === null || !('_id' in doc))
+            throw new Error(`Collection '${name}', document ${index}: not a document with an _id.`);
+
+         const id = JSON.stringify(doc._id);
+         if (seen.has(id))
+            throw new Error(`Collection '${name}': the _id ${id} appears twice.`);
+         seen.add(id);
+      }
+   }
 }
 
 /** Restores the connected database to the dump's snapshot. The caller owns
@@ -47,15 +67,6 @@ export async function restoreBackupDump(dump: BackupDump): Promise<RestoreReport
    if (!db)
       throw new Error('Not connected to a database — cannot restore.');
 
-   const existing = (await db.listCollections().toArray()).map((info) => info.name);
-   const dropped: string[] = [];
-   for (const name of existing) {
-      if (Object.hasOwn(dump.collections, name) || name.startsWith('system.'))
-         continue;
-      await db.collection(name).drop();
-      dropped.push(name);
-   }
-
    const restored: RestoreReport['restored'] = [];
    for (const [name, docs] of Object.entries(dump.collections)) {
       const collection = db.collection(name);
@@ -63,6 +74,17 @@ export async function restoreBackupDump(dump: BackupDump): Promise<RestoreReport
       if (docs.length > 0)
          await collection.insertMany(docs as Record<string, unknown>[]);
       restored.push({ collection: name, documents: docs.length });
+   }
+
+   // Last, so a restore that fails part-way has destroyed nothing it did not
+   // also have to rewrite.
+   const existing = (await db.listCollections().toArray()).map((info) => info.name);
+   const dropped: string[] = [];
+   for (const name of existing) {
+      if (Object.hasOwn(dump.collections, name) || name.startsWith('system.'))
+         continue;
+      await db.collection(name).drop();
+      dropped.push(name);
    }
 
    return { restored, dropped };

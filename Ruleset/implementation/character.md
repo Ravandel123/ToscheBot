@@ -7,6 +7,11 @@ reasons and the open questions live in that file, not here. Status marks: see
 
 ---
 
+### Citizens ⬜ not built (removed 2026-12-02 with the first table)
+Nothing in `src/` today. The removed build needed no new field: a citizen was a character
+with `approvalStatus: 'draft'`, created from one race select with the server name, placed
+at the tavern and made active, all under the account lock (`accountLockId`, which stays).
+
 ### Account — `db/models/account.ts` ✅
 | Field | Type | Notes |
 |---|---|---|
@@ -138,4 +143,4 @@ the next point. *(New subcommand ⇒ a `npm run deploy` re-registration is requi
 (in-memory locked, or in an active `ActivitySession` — this half survives restarts). 0-HP and
 unapproved characters *can* be activated. This switch guard is what enforces "one user, one
 live activity at a time"; the locks themselves are keyed per **character**, not per Discord
-user (root `CLAUDE.md`'s concurrency model).
+user (root `AGENTS.md`'s concurrency model).

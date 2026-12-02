@@ -27,7 +27,8 @@ export default {
 
       if (interaction.isStringSelectMenu() && action === 'end') {
          const session = await activitySessionService.get(interaction.values[0]);
-         const note = session && await activitySessionService.abandon(session._id)
+         const ended = session !== null && await activitySessionService.abandon(session._id);
+         const note = ended
             ? `🧹 Ended: ${await sessionParticipants(session)} — ${activityTitle(session)}.`
             : 'That session was already gone.';
 

@@ -6,7 +6,7 @@ An **NPC** is a `Character` with **no owner** (`ownerId: null` — character.md'
 split, D12): the *same* model, same attributes/skills/inventory/location, just no Discord account
 behind it. Per R18 they're populated by a **seeding script** and driven by an hourly **behavior
 CRON** — they travel, work, fight, trade and can be talked to (conversations.md) or teamed with.
-This is root `CLAUDE.md`'s **Phase 6C**, designed here.
+Listed in `PLAN.md`'s "Later" (NPCs acting behind the scenes); designed here.
 
 ---
 

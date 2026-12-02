@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { ApprovalStatus, CharacterDoc, CharacterIdentity } from '../../db/models/character.js';
 
 // Pure identity helpers — no Discord, no DB. The field limits are shared by the
@@ -43,4 +44,10 @@ export function displayName(character: Pick<CharacterDoc, 'identity'>): string {
  */
 export function isIdentityComplete(identity: CharacterIdentity): boolean {
    return identity.name.trim().length >= NAME_MIN_LENGTH && identity.race !== null;
+}
+
+/** A short id for one approval petition. Short because it rides, next to a
+ *  character id and a message id, in customIds capped at 100 characters. */
+export function newPetitionId(): string {
+   return randomBytes(6).toString('hex');
 }

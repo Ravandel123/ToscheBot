@@ -8,7 +8,7 @@ import { CharacterLockManager } from '../core/locks.js';
 import type { ComponentInteraction } from '../types/interactions.js';
 import type { ToscheClient } from '../client.js';
 
-// Layer-2 test harness (CLAUDE.md "Testing interaction flows"): minimal fake
+// Flow-test harness (AGENTS.md "Testing", layer 3): minimal fake
 // button / select / modal interactions that record what a handler replies,
 // updates, or shows — so a whole flow (click → handler → service → DB → repaint)
 // runs headless against the in-memory DB (useTestDb), no gateway, no real client.
@@ -43,7 +43,7 @@ interface FakeBase extends FakeInteractionOptions {
    user: { id: string; displayName: string; username: string };
    replied: boolean;
    deferred: boolean;
-   message: { id: string } | null;
+   message: { id: string; flags: { has(flag: unknown): boolean } } | null;
    values?: string[];
    fields?: { getTextInputValue(id: string): string };
    isChatInputCommand(): boolean;
@@ -71,7 +71,8 @@ function buildBase(customId: string, options: FakeInteractionOptions): { base: F
       user: { id: userId, displayName: options.displayName ?? userId, username: options.username ?? options.displayName ?? userId },
       replied: false,
       deferred: false,
-      message: fromMessage ? { id: 'fake-message' } : null,
+      // Panels in these flows are private (ephemeral) replies.
+      message: fromMessage ? { id: 'fake-message', flags: { has: () => true } } : null,
       isChatInputCommand: () => false,
       isButton: () => false,
       isAnySelectMenu: () => false,

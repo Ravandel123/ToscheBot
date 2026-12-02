@@ -3,7 +3,7 @@ import { activitySessionService } from '../../db/services/activitySessionService
 import { characterService } from '../../db/services/characterService.js';
 import { activityHandler } from './_activities/registry.js';
 import { log } from '../../lib/log.js';
-import { ephemeral } from '../../lib/discord.js';
+import { ephemeral, isEphemeralMessage } from '../../lib/discord.js';
 
 // The generic router for every durable activity. CustomIds are
 // `activity:<action>:<sessionId>[:...args]` — stateless like the character
@@ -45,11 +45,12 @@ export default {
    },
 } satisfies ComponentHandler;
 
-/** Repaints the pressed message as ended when possible, else replies ephemerally. */
+/** Repaints the pressed private panel as ended. A public message (a gaming
+ *  table's result) is left as it is, and the clicker is told privately. */
 async function endedReply(interaction: ComponentInteraction): Promise<void> {
    const payload = { content: 'This activity has already ended.', embeds: [], components: [] };
 
-   if (interaction.isButton() || interaction.isAnySelectMenu())
+   if ((interaction.isButton() || interaction.isAnySelectMenu()) && isEphemeralMessage(interaction.message))
       await interaction.update(payload);
    else
       await interaction.reply({ content: payload.content, ...ephemeral });

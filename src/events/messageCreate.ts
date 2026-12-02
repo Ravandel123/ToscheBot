@@ -16,7 +16,7 @@ export default defineEvent({
       if (message.author.bot)
          return;
 
-      // Single-guild bot (see CLAUDE.md): only act on Deltrada.
+      // Single-guild bot (see AGENTS.md): only act on Deltrada.
       if (message.guildId !== config.guildId)
          return;
 

@@ -27,7 +27,10 @@ export async function reportToEspionage(guild: Guild, embed: EmbedBuilder): Prom
 /** Deletes a message that tripped the banned-word filter and reports exactly what
  *  matched and where, so a removal is never a mystery. */
 export async function handleBannedMessage(message: Message, match: BannedMatch): Promise<void> {
-   await message.delete().catch(() => undefined);
+   const removed = await message.delete().then(() => true, (error: unknown) => {
+      log.warn(`Could not delete a message with a forbidden word in ${message.channelId}:`, error);
+      return false;
+   });
 
    if (!message.inGuild())
       return;
@@ -35,7 +38,7 @@ export async function handleBannedMessage(message: Message, match: BannedMatch):
    const where = `||${highlightMatch(message.content, match)}||`.slice(0, 1024);
 
    const embed = new EmbedBuilder()
-      .setTitle('🚫 Forbidden word removed')
+      .setTitle(removed ? '🚫 Forbidden word removed' : '⚠️ Forbidden word — could NOT remove the message')
       .setColor(0xcc3333)
       .addFields(
          { name: 'Author', value: `<@${message.author.id}>`, inline: true },

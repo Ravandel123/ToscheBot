@@ -4,7 +4,7 @@ import type { AttributeKey } from '../data/attributes.js';
 import type { ResourceState } from '../../db/models/character.js';
 
 // Attribute-derived resource maxes (character.md's Formulas block; the
-// `recalculateMaxResources` seam CLAUDE.md's Resources section names). Pure math
+// `recalculateMaxResources` seam AGENTS.md's "Data model" names). Pure math
 // — no Discord, no DB. Constitution is the primary driver for both vitals;
 // Strength and Willpower nudge Health, Willpower alone nudges Stamina, both at a
 // LOWER weight than Constitution (owner's call — Constitution is the vital stat,

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PipelineStage } from 'mongoose';
+import { newPetitionId } from '../../game/character/identity.js';
 import { Character, defaultCharacterStats, type CharacterDoc, type CharacterIdentity } from '../models/character.js';
 import { MAX_ACTIVE_EFFECTS, effectDefinition } from '../../game/data/effects.js';
 import { activitySessionService } from './activitySessionService.js';
@@ -220,29 +221,32 @@ export const characterService = {
    // Approve click must not bless a character that was since rejected/edited.
    // Each returns false when the guard failed — the transition did not happen.
 
-   /** draft|rejected → pending. Clears any prior rejection reason. */
-   async submitForApproval(characterId: string): Promise<boolean> {
+   /** draft|rejected → pending, as petition `petitionId` (the id its decree
+    *  buttons carry). Clears any prior rejection reason. */
+   async submitForApproval(characterId: string, petitionId: string = newPetitionId()): Promise<boolean> {
       const result = await Character.updateOne(
          { _id: characterId, approvalStatus: { $in: ['draft', 'rejected'] } },
-         { $set: { approvalStatus: 'pending' }, $unset: { rejectionReason: '' } },
+         { $set: { approvalStatus: 'pending', petitionId }, $unset: { rejectionReason: '' } },
       );
       return result.matchedCount > 0;
    },
 
-   /** pending → approved (the Imperator's verdict). Clears any prior rejection reason. */
-   async approve(characterId: string): Promise<boolean> {
+   /** pending → approved (the Imperator's verdict). With `petitionId`, only
+    *  that petition can be approved — not a later resubmission. */
+   async approve(characterId: string, petitionId?: string): Promise<boolean> {
       const result = await Character.updateOne(
-         { _id: characterId, approvalStatus: 'pending' },
-         { $set: { approvalStatus: 'approved' }, $unset: { rejectionReason: '' } },
+         { _id: characterId, approvalStatus: 'pending', ...(petitionId ? { petitionId } : {}) },
+         { $set: { approvalStatus: 'approved' }, $unset: { rejectionReason: '', petitionId: '' } },
       );
       return result.matchedCount > 0;
    },
 
-   /** pending → rejected, recording why (shown back to the player; editable + resubmittable). */
-   async reject(characterId: string, reason: string): Promise<boolean> {
+   /** pending → rejected, recording why (shown back to the player; editable +
+    *  resubmittable). `petitionId` as in `approve`. */
+   async reject(characterId: string, reason: string, petitionId?: string): Promise<boolean> {
       const result = await Character.updateOne(
-         { _id: characterId, approvalStatus: 'pending' },
-         { $set: { approvalStatus: 'rejected', rejectionReason: reason } },
+         { _id: characterId, approvalStatus: 'pending', ...(petitionId ? { petitionId } : {}) },
+         { $set: { approvalStatus: 'rejected', rejectionReason: reason }, $unset: { petitionId: '' } },
       );
       return result.matchedCount > 0;
    },

@@ -11,7 +11,7 @@
 // computed when the session opened — the panel shows your % honestly.
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, type ButtonInteraction } from 'discord.js';
 import { activitySessionService } from '../../../db/services/activitySessionService.js';
-import { hubAfter, optionRows, repaintSession, rollSummary, takeExit, trainFromCheck } from './shared.js';
+import { hubAfter, isCurrentStep, optionRows, repaintSession, rollSummary, takeExit, trainFromCheck } from './shared.js';
 import { characterService } from '../../../db/services/characterService.js';
 import { locationStateService } from '../../../db/services/locationStateService.js';
 import { revealFeature } from '../_hubView.js';
@@ -65,8 +65,10 @@ export default {
       if (!interaction.isButton())
          return;
 
-      if (action === 'opt') return handleOption(client, interaction, session, actor, args[0]);
       if (action === 'finalize') return finalize(client, interaction, session, actor, challengeStateFrom(session.state));
+      // A button drawn at an earlier step is stale: show the current one.
+      if (!isCurrentStep(session, args[0])) return repaintSession(interaction, session._id, render, ENDED_LINE);
+      if (action === 'opt') return handleOption(client, interaction, session, actor, args[1]);
       if (action === 'retreat') return handleExit(client, interaction, session, actor);
    },
 } satisfies ActivityHandler;
@@ -76,7 +78,7 @@ async function handleOption(
    interaction: ButtonInteraction,
    session: ActivitySessionDoc,
    actor: CharacterDoc,
-   optionId: string,
+   optionId: string | undefined,
 ): Promise<void> {
    const state = challengeStateFrom(session.state);
    if (challengeProgress(state) !== 'ongoing') {
@@ -135,10 +137,13 @@ async function handleOption(
    await finalize(client, interaction, advanced, actor, next, trainingNote);
 }
 
-/** The idempotent completion tail: move (only on 'proceed') → delete session →
- *  repaint the HUB at wherever the character ended up, so the play loop
- *  continues without a fresh `/play` → chronicle. `trainingNote` rides only
- *  the attempt that just credited it — a crash-replay re-entry passes none. */
+/** The completion tail: move (only on 'proceed'; idempotent) → delete the
+ *  session → repaint the HUB at wherever the character ended up, so the play
+ *  loop continues without a fresh `/play`. The visit count and the chronicle
+ *  line run only for the call that deleted the session, so two finishes racing
+ *  (a double-click, a replay after a restart) report the journey once.
+ *  `trainingNote` rides only the attempt that just credited it — a
+ *  crash-replay re-entry passes none. */
 async function finalize(
    client: ToscheClient,
    interaction: ButtonInteraction,
@@ -151,17 +156,19 @@ async function finalize(
    const name = displayName(actor);
    const challenge = encounterName(state.encounterId);
 
-   if (proceeded) {
+   if (proceeded)
       await characterService.setLocation(actor._id, state.toId);
-      await locationStateService.recordVisit(state.toId);
-   }
 
-   await activitySessionService.complete(session._id);
+   const ours = await activitySessionService.complete(session._id);
+   if (ours && proceeded)
+      await locationStateService.recordVisit(state.toId);
 
    const outcomeLine = proceeded
       ? `✅ ${state.lastLine || 'You press on.'}\nYou arrive at **${locationName(state.toId)}**.`
       : `❌ ${challenge} proves too much — you trudge back to **${locationName(state.fromId)}**.`;
    await interaction.update(await hubAfter(actor._id, trainingNote ? `${outcomeLine}\n${trainingNote}` : outcomeLine));
+   if (!ours)
+      return;
 
    await postChronicle(client, proceeded
       ? `🧭 **${name}** reached **${locationName(state.toId)}**, getting past ${challenge.toLowerCase()} on the way.`
@@ -184,7 +191,11 @@ async function handleExit(
    }
 
    const exit = activityEncounter(state.encounterId)?.exit ?? FALLBACK_EXIT;
-   await takeExit(session, actor._id, exit);
+   if (!await takeExit(session, actor._id, exit)) {
+      await repaintSession(interaction, session._id, render, ENDED_LINE);
+      return;
+   }
+
    await interaction.update(await hubAfter(actor._id, `${exit.emoji} ${randomItem(exit.lines)}\nYou are back at **${locationName(state.fromId)}**.`));
 }
 
@@ -212,7 +223,7 @@ function stepView(session: ActivitySessionDoc, state: ChallengeState, trainingNo
          encounter ? `\nSetbacks: **${state.setbacks}/${encounter.maxSetbacks}**` : '',
       ].filter(Boolean).join('\n'));
 
-   return { embeds: [embed], components: optionRows(session._id, options, 'retreat', encounter?.exit ?? FALLBACK_EXIT) };
+   return { embeds: [embed], components: optionRows(session, options, 'retreat', encounter?.exit ?? FALLBACK_EXIT) };
 }
 
 function finalizeView(session: ActivitySessionDoc, state: ChallengeState): ActivityView {

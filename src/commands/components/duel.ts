@@ -8,7 +8,7 @@ import { displayName } from '../../game/character/identity.js';
 import { boutMode } from '../../game/combat/bouts.js';
 import { combatProfile } from '../../game/combat/profile.js';
 import { resolveDuel, type DuelResult } from '../../game/combat/duel.js';
-import { pendingChallenges } from '../../game/combat/pendingChallenges.js';
+import { isChallengeExpired, pendingChallenges } from '../../game/combat/pendingChallenges.js';
 import { postChronicle } from '../../game/chronicle.js';
 import {
    buildAcceptedCard,
@@ -60,12 +60,18 @@ async function handleAccept(client: ToscheClient, interaction: ButtonInteraction
       return;
    }
 
+   if (isChallengeExpired(interaction.message.createdTimestamp)) {
+      pendingChallenges.clear(opponentId, challengerId);
+      await interaction.update(buildCancelledCard('This challenge went cold — nobody answered it in time.'));
+      return;
+   }
+
    if (!startingCards.claim(interaction.message.id)) {
       await interaction.reply({ content: 'That challenge is already being answered.', ...ephemeral });
       return;
    }
    // Answered, whatever happens next — the target may be challenged again.
-   pendingChallenges.clear(opponentId);
+   pendingChallenges.clear(opponentId, challengerId);
 
    try {
       // A held lock means a fight is already running — bail before queueing a second
@@ -116,7 +122,7 @@ async function handleDecline(interaction: ButtonInteraction, challengerId: strin
       return;
    }
 
-   pendingChallenges.clear(opponentId);
+   pendingChallenges.clear(opponentId, challengerId);
 
    const challenger = await characterService.get(challengerId);
    await interaction.update(buildDeclinedCard(challenger ? displayName(challenger) : 'The challenger', displayName(opponent)));

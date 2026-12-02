@@ -121,13 +121,25 @@ async function challengeToDuel(client: ToscheClient, interaction: ChatInputComma
    // challenged player consents to it; `boutMode` normalises an absent/stale pick.
    const mode = boutMode(interaction.options.getString('mode') ?? DEFAULT_BOUT_MODE);
 
-   await spire.send({
-      content: `<@${opponentUser.id}>`,
-      embeds: [buildChallengeCard(challenger, opponent, mode)],
-      components: [buildChallengeButtons(challenger._id, opponent._id, mode.id)],
-      allowedMentions: { users: [opponentUser.id] },
-   });
-   pendingChallenges.note(opponent._id, displayName(challenger));
+   // Reserved before the card goes out, so a second challenger racing this
+   // one is refused instead of posting a card of their own.
+   const beatenBy = pendingChallenges.reserve(opponent._id, challenger._id, displayName(challenger));
+   if (beatenBy) {
+      await interaction.reply({ content: `**${displayName(opponent)}** still has a challenge from **${beatenBy}** to answer. One gauntlet at a time.`, ...ephemeral });
+      return;
+   }
+
+   try {
+      await spire.send({
+         content: `<@${opponentUser.id}>`,
+         embeds: [buildChallengeCard(challenger, opponent, mode)],
+         components: [buildChallengeButtons(challenger._id, opponent._id, mode.id)],
+         allowedMentions: { users: [opponentUser.id] },
+      });
+   } catch (error) {
+      pendingChallenges.clear(opponent._id, challenger._id);
+      throw error;
+   }
    await interaction.reply({ content: `⚔️ Your challenge is laid down in <#${spire.id}>.`, ...ephemeral });
 }
 

@@ -13,7 +13,7 @@
 // game/activity/dialogue.ts for the two v1 shape decisions.
 import { ButtonBuilder, ButtonStyle, EmbedBuilder, type ButtonInteraction } from 'discord.js';
 import { activitySessionService } from '../../../db/services/activitySessionService.js';
-import { hubAfter, optionRows, repaintSession, rollSummary, takeExit, trainFromCheck } from './shared.js';
+import { hubAfter, isCurrentStep, optionRows, repaintSession, rollSummary, takeExit, trainFromCheck } from './shared.js';
 import { characterService } from '../../../db/services/characterService.js';
 import {
    appliedDialogueOutcome,
@@ -68,8 +68,10 @@ export default {
       if (!interaction.isButton())
          return;
 
-      if (action === 'opt') return handleOption(interaction, session, actor, args[0]);
       if (action === 'finalize') return finalize(interaction, session, actor, dialogueStateFrom(session.state));
+      // A button drawn at an earlier step is stale: show the current one.
+      if (!isCurrentStep(session, args[0])) return repaintSession(interaction, session._id, render, ENDED_LINE);
+      if (action === 'opt') return handleOption(interaction, session, actor, args[1]);
       if (action === 'leave') return handleLeave(interaction, session, actor);
    },
 } satisfies ActivityHandler;
@@ -78,7 +80,7 @@ async function handleOption(
    interaction: ButtonInteraction,
    session: ActivitySessionDoc,
    actor: CharacterDoc,
-   optionId: string,
+   optionId: string | undefined,
 ): Promise<void> {
    const state = dialogueStateFrom(session.state);
    if (dialogueProgress(state) !== 'ongoing') {
@@ -189,7 +191,11 @@ async function handleLeave(
    }
 
    const exit = dialogueOf(state)?.exit ?? FALLBACK_EXIT;
-   await takeExit(session, actor._id, exit);
+   if (!await takeExit(session, actor._id, exit)) {
+      await repaintSession(interaction, session._id, render, ENDED_LINE);
+      return;
+   }
+
    await interaction.update(await hubAfter(actor._id, `${exit.emoji} ${fillDialogueLine(randomItem(exit.lines), state.npcCharacterId)}`));
 }
 
@@ -204,7 +210,7 @@ function nodeView(session: ActivitySessionDoc, state: DialogueState, note = ''):
          .setColor(DIALOGUE_COLOR)
          .setTitle(`💬 ${npcTitle(state.npcCharacterId)}`)
          .setDescription(`**${npcName(state.npcCharacterId)}** seems to have lost the thread of the conversation.`);
-      return { embeds: [embed], components: optionRows(session._id, [], 'leave', FALLBACK_EXIT) };
+      return { embeds: [embed], components: optionRows(session, [], 'leave', FALLBACK_EXIT) };
    }
 
    const options = availableDialogueOptions(state.nodeId, node, state);
@@ -231,7 +237,7 @@ function nodeView(session: ActivitySessionDoc, state: DialogueState, note = ''):
 
    // Locked options are listed in the embed (with why) but get no button.
    const open = options.filter(({ ok }) => ok).map(({ option }) => option);
-   return { embeds: [embed], components: optionRows(session._id, open, 'leave', dialogueOf(state)?.exit ?? FALLBACK_EXIT) };
+   return { embeds: [embed], components: optionRows(session, open, 'leave', dialogueOf(state)?.exit ?? FALLBACK_EXIT) };
 }
 
 function farewellView(session: ActivitySessionDoc, state: DialogueState): ActivityView {

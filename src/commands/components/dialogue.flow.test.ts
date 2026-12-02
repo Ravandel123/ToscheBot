@@ -125,7 +125,7 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId } = await openDialogue(characterId);
 
-      const { interaction, captured } = fakeButton(`activity:opt:${sessionId}:wall`, USER);
+      const { interaction, captured } = fakeButton(`activity:opt:${sessionId}:0:wall`, USER);
       await activityHandler.handle(fakeClient(), interaction);
 
       const session = await activitySessionService.get(sessionId);
@@ -144,7 +144,7 @@ describe('activity dialogue steps', () => {
       const { sessionId } = await openDialogue(characterId);
 
       vi.spyOn(Math, 'random').mockReturnValue(0); // roll 1 — success, first flavor line
-      const { interaction } = fakeButton(`activity:opt:${sessionId}:scar`, USER);
+      const { interaction } = fakeButton(`activity:opt:${sessionId}:0:scar`, USER);
       await activityHandler.handle(fakeClient(), interaction);
 
       const state = dialogueStateFrom((await activitySessionService.get(sessionId))!.state);
@@ -163,7 +163,7 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId } = await openDialogue(characterId);
 
-      const { interaction } = fakeButton(`activity:opt:${sessionId}:mock`, USER);
+      const { interaction } = fakeButton(`activity:opt:${sessionId}:0:mock`, USER);
       await activityHandler.handle(fakeClient(), interaction);
 
       const character = (await characterService.get(characterId))!;
@@ -176,7 +176,7 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId } = await openDialogue(characterId);
 
-      const { interaction, captured } = fakeButton(`activity:opt:${sessionId}:scar`, USER);
+      const { interaction, captured } = fakeButton(`activity:opt:${sessionId}:0:scar`, USER);
       await activityHandler.handle(fakeClient(), interaction);
 
       expect((await activitySessionService.get(sessionId))?.step).toBe(0);
@@ -189,14 +189,14 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId: locked } = await openDialogue(characterId);
       const lockedView = JSON.stringify(dialogueActivity.render((await activitySessionService.get(locked))!));
-      expect(lockedView).not.toContain(`activity:opt:${locked}:swap`);
+      expect(lockedView).not.toContain(`activity:opt:${locked}:0:swap`);
 
       // Earn courage, reopen: the [Courage] line is live now.
       await activitySessionService.abandon(locked);
       await characterService.applyTraitDeltas(characterId, { courage: 1 });
       const { sessionId } = await openDialogue(characterId);
       const openView = JSON.stringify(dialogueActivity.render((await activitySessionService.get(sessionId))!));
-      expect(openView).toContain(`activity:opt:${sessionId}:swap`);
+      expect(openView).toContain(`activity:opt:${sessionId}:0:swap`);
    });
 
    it('an ending pick completes: session gone, hub repainted with the farewell', async () => {
@@ -204,7 +204,7 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId } = await openDialogue(characterId);
 
-      const { interaction, captured } = fakeButton(`activity:opt:${sessionId}:leave`, USER);
+      const { interaction, captured } = fakeButton(`activity:opt:${sessionId}:0:leave`, USER);
       await activityHandler.handle(fakeClient(), interaction);
 
       expect(await activitySessionService.get(sessionId)).toBeNull();
@@ -217,7 +217,7 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId } = await openDialogue(characterId);
 
-      const { interaction, captured } = fakeButton(`activity:leave:${sessionId}`, USER);
+      const { interaction, captured } = fakeButton(`activity:leave:${sessionId}:0`, USER);
       await activityHandler.handle(fakeClient(), interaction);
 
       expect(await activitySessionService.get(sessionId)).toBeNull();
@@ -229,12 +229,12 @@ describe('activity dialogue steps', () => {
       await seedMarrek();
       const { sessionId } = await openDialogue(characterId);
 
-      const first = fakeButton(`activity:opt:${sessionId}:wall`, USER);
+      const first = fakeButton(`activity:opt:${sessionId}:0:wall`, USER);
       await activityHandler.handle(fakeClient(), first.interaction);
 
       // The replayed click carries the OLD node's button — it no longer matches
       // the authoritative state, so the handler repaints instead of moving.
-      const stale = fakeButton(`activity:opt:${sessionId}:wall`, USER);
+      const stale = fakeButton(`activity:opt:${sessionId}:0:wall`, USER);
       await activityHandler.handle(fakeClient(), stale.interaction);
 
       const session = await activitySessionService.get(sessionId);

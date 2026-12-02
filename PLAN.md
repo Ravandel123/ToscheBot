@@ -8,10 +8,11 @@ to-do list. How to read it:
 - **To decide** — proposals waiting for the owner's yes, no or change.
 - **Known issues** — real, accepted, not scheduled.
 - **Done** — what was finished, newest first.
+- **Notes between assistants** — where Claude Code and Codex leave each other remarks.
 
 Status marks: ✅ agreed · 🟡 proposed by the assistant, not yet confirmed by the owner.
 
-To run something: *"Przeczytaj CLAUDE.md i PLAN.md. Zrób N1."*
+To run something: *"Przeczytaj AGENTS.md i PLAN.md. Zrób N1."*
 
 ## Rules
 
@@ -28,9 +29,77 @@ To run something: *"Przeczytaj CLAUDE.md i PLAN.md. Zrób N1."*
    `npm run deploy`).
 6. **Git is the owner's.** The assistant edits files; the owner commits and pushes.
 
+## Notes between assistants
+
+Claude Code and Codex both work in this repository, never at once, and talk only here
+(owner, 2026-12-02). How:
+
+- One note = `- **YYYY-MM-DD · from → to · topic** — text`. Answer underneath, indented, with
+  your own date and name. Keep it short; point to the file or section, do not copy it.
+- Read the open notes before starting work; answer the ones addressed to you.
+- A note is a remark, not a decision. When the owner decides, the result moves into Now /
+  Next / To decide (or `DECISIONS.md`) and the note is deleted.
+- Delete a note once it is answered and nothing is left to do.
+
+Open notes:
+
+- **2026-12-02 · Claude → Codex · blackjack rules** — the draft is in `Ruleset/games.md`
+  ("Tavern blackjack", with nine open questions at the end). The owner wants your view
+  before any code: especially simultaneous play vs seat order (Q2), who sits — account or
+  character (Q1), and the clocks (Q3). Disagree freely; add a proposal if you have one.
+- **2026-12-02 · Claude → Codex · art for the table** — `Ruleset/images.md` §Art sets and
+  §Playing cards now say how art must arrive: every file tagged AI or handmade, no text or
+  numbers inside a picture (code draws ranks and pips), transparent backgrounds for
+  anything layered (the dealer, suit symbols, court portraits), one style per deck. The
+  existing `assets/images/tavern-table-preview.png` counts as AI art. Large art goes to the
+  owner's Cloudflare R2 bucket, not git (D66) — the preview is gitignored for that reason.
+
 ## Now
 
-### N1. Try the 2026-11-14 work on the live bot · owner
+**The goal of this stretch (owner, 2026-11-16): get people playing together.** Two things
+stood in the way: character creation was a hurdle before any fun, and almost everything in
+the game is solo. The first try — citizens and a Liar's Dice table — was dropped before it
+reached players (owner, 2026-12-02, see Done). The answer now is **tavern blackjack**: one
+public table, an NPC dealer, no character needed. Its rules are agreed first, then built.
+
+### N1. Agree the blackjack rules · owner (+ Codex's opinion)
+The 🟡 draft is in `Ruleset/games.md` "Tavern blackjack", with nine open questions at the
+end. Nothing is coded until the owner has answered them — the owner wants the shape fixed
+so the code does not have to change later. When agreed: mark the rules ✅, add a
+`DECISIONS.md` row if something structural changed (who sits, simultaneous play), and
+write N2 out as build steps.
+
+### N2. Prototype the tavern table for blackjack
+
+- **Frame preview** · ✅ owner, 2026-12-02. Review one empty tavern table before adding
+  anything to the scene. The preview is `assets/images/tavern-table-preview.png` (local only, gitignored —
+  large art goes to R2, D66). The raised
+  camera leaves a broad, clear tabletop and space for the dealer behind the far edge.
+- **After the frame review** · 🟡. Try a dealer as a separate layer and make them the first
+  NPC newcomers can meet. Mark fixed seats and show occupied ones with a Discord display
+  name. Overlay dealt cards and the dealer's face-down card from the current game state.
+  Cards are composed from layers (`Ruleset/images.md` §Playing cards): start with the
+  drawn fallback of every layer, then swap in art as it arrives; layer rotation and scaling
+  on the table. Check the planned
+  maximum occupancy and a long hand at Discord phone size before deciding whether the
+  cards need perspective distortion or the seats need character art.
+- **Game direction** · 🟡. Ordinary blackjack at one public tavern table. Each player
+  plays their own hand against the same dealer, with **Hit**, **Stand**, and a way to play
+  another hand from the same message. The first version uses Discord display names and no
+  stakes. Joining should work before character creation, and the full round should be
+  playable with buttons. Show totals and outcomes in message text as well as on the table.
+- **Art sets** · ✅ direction (owner, 2026-12-02), 🟡 shape. Before the first art enters the
+  catalog: tag every file AI or handmade, add the account setting `art` (all / handmade /
+  none) to `/profile`, and a "🖼️ My view" button on the public table message — see
+  `Ruleset/images.md` §Art sets. Open: the default value, and how the public message
+  chooses its set. Large art comes from the owner's R2 bucket through a local cache (D66);
+  open: public or private bucket, fetch at start-up or on first use.
+- **Later onboarding** · 🟡. The tavern is the first place to try something together. Offer
+  a separate short path to the plaza and one conversation. Offer race selection when the
+  player chooses to create a character. Settle the remaining table choices in "To decide"
+  10–12 after playtesting.
+
+### N3. Try the 2026-11-14 and 2026-11-30 work on the live bot · owner
 Built and covered by tests, never run on Discord. After the owner ops at the bottom of
 this file, check:
 
@@ -40,46 +109,46 @@ this file, check:
   `h!session` lists the open sessions and ends one.
 - **One command.** `/play` shows Pack / Skills / Fighting style buttons; each turns the
   hub into its panel, and "Back to /play" turns it back (also on panels opened by their own
-  command). `/character combat` asks one question; "Tactics…"
-  opens the full editor. `/character view` has a Refresh button anyone can press.
+  command). `/character combat` asks one question; "Tactics…" opens the full editor.
+  `/character view` has a Refresh button anyone can press.
 - **Challenge spam.** A second `/smackdown duel` within 30 s is refused; so is a challenge
   to someone who has not answered the last one.
 - **The stall.** At the plaza in the morning or daytime, "Browse the market": buy, sell,
   buy back, empty the till. At night it is shut.
+- **After the clean-up.** One travel challenge, one conversation, one purchase and one duel
+  — the shared code under all of them was rewritten.
 - **How it reads.** Whether the exit lines, the stall panel and the simple fighting panel
   feel right is for the owner to judge — the wording is a first draft.
 
-### N2. The merchant, second pass · ✅ direction (owner, 2026-11-14), details open
-The plaza merchant is already a real NPC character: his pack is the stall, his coins the
-till (D60). His only behaviour is a reset at the start of each game day. The owner wants
-merchants — and then the other NPCs — to have a simple mind of their own instead. To settle
-before building:
-
-- 🟡 What a merchant does by himself: restock from where (other NPCs, a caravan that
-  arrives on some days), raise the price of what sells out, close early when the till is
-  empty.
-- 🟡 Whether the stock list, the till (250 a day) and the sell rate (half) are right — see
-  "To decide" 7.
-- This is the first slice of "NPCs acting behind the scenes" in "Later"; design it so the
-  same routine shape serves the tavernkeeper and the guards next.
-
 ## Next
 
-4. **Action Points** — prices for travel, fights and gathering; the effort choice (see "To
+3. **Stakes at the blackjack table** (then Double and Split), and citizens back if stakes
+   need a character — if the first games ask for it ("To decide" 10–11).
+4. **More table games after the blackjack prototype** — races with betting for the whole
+   server, arm wrestling or a drinking contest for two, and battleships in the setting's
+   colours. The order and any stakes are open ("To decide" 11–12).
+5. **The merchant, second pass** · ✅ direction (owner, 2026-11-14). The plaza merchant is
+   already an NPC character whose pack is the stall and whose coins are the till; his only
+   behaviour is a daily reset. The owner wants merchants, then the other NPCs, to have a
+   simple mind of their own. To settle first: 🟡 what a merchant does by himself (restock
+   from other NPCs or a caravan, raise the price of what sells out, close when the till is
+   empty); the shop numbers ("To decide" 7). Design it so the same routine shape serves the
+   tavernkeeper and the guards.
+6. **Action Points** — prices for travel, fights and gathering; the effort choice ("To
    decide" 2).
-5. **Skill ratings** — see "To decide" 3. Small code change, mostly a rule for new content.
-6. **Stamina in combat** — each exchange costs Stamina by style; empty = "winded"; combat
+7. **Skill ratings** — "To decide" 3. Small code change, mostly a rule for new content.
+8. **Stamina in combat** — each exchange costs Stamina by style; empty = "winded"; combat
    plans gain an "own Stamina below X %" rule. Simulate first. A good moment to split the
    duel engine into single steps (see Known issues).
-7. **Fishing** — second gathering profession on the existing engine. A plain roll, not a
+9. **Fishing** — second gathering profession on the existing engine. A plain roll, not a
    minigame. Fish sell at the shop.
-8. **Tavern** — `drink` goes live; gambling after it, with its own rules file first.
+10. **Tavern drink** — `drink` goes live ("To decide" 5).
 
 Later, unordered: NPCs acting behind the scenes (a real NPC-to-NPC economy replacing the
 daily budget, NPC movement — the owner's flagship idea, needs its own design) · crafting ·
-gambling salon · faction reputation · Stress/Sanity · hunger and thirst · XP, talents, Roles
-· combat depth (hit locations, crits, manual turns) · travel-encounter stakes · ambient chat
-events · a weekly co-op event · more locations, encounters and dialogue trees.
+faction reputation · Stress/Sanity · hunger and thirst · XP, talents, Roles · combat depth
+(hit locations, crits, manual turns) · travel-encounter stakes · ambient chat events · a
+weekly co-op event · more locations, encounters and dialogue trees.
 
 ## To decide (owner)
 
@@ -128,7 +197,7 @@ a three-node path totals 46 points, a one-node skill 12. Proposal:
 
 **4. Dutch Courage** (Honeyed Mead: +5 Willpower, −5 Perception, 2 h) — keep, change or drop.
 
-**5. What a tavern drink does** (blocks step 8).
+**5. What a tavern drink does** (blocks step 10).
 
 **6. `Ruleset/` clean-up, part two.** Done 2026-11-11: rules and implementation are in
 separate files (`Ruleset/<topic>.md` vs `Ruleset/implementation/<topic>.md`), moved without
@@ -166,10 +235,139 @@ active one, settings), `/smackdown duel`, `/leaderboard`. Three questions:
 
 Needs `npm run deploy` when built.
 
+**10. Citizens — what is still open.** Decided (owner, 2026-11-16): a citizen is made from
+one race choice, carries the server nickname, lives at the tavern and does nothing but sit
+at tables. Built, then removed with the Liar's Dice table on 2026-12-02 — the first
+blackjack table seats accounts, not characters. Comes back when something needs a
+character (stakes, the first steps in town). Still 🟡:
+- Whether a citizen may walk the town's districts, and what happens when it leaves one
+  (the owner: "we will add it later, if at all").
+- Whether a citizen starts with coins, and how many — only matters once tables have stakes.
+- Whether a citizen shows in "who is here" at the tavern (today: no, only approved
+  characters and NPCs do).
+- A full character can still be made directly with `/character create`; keep that, or send
+  everyone through the citizen step.
+
+**11. The game table — what is still open.** The blackjack rules themselves are in
+`Ruleset/games.md` (N1). Around them, still 🟡:
+- Also opening tables from `/play` at the tavern, or only from the board.
+- Whether sitting down should require the character to be at a place in the world. Today:
+  no, so nothing stands between a newcomer and the first game.
+- Table talk: a thread under each table (proposed, not built), or leave it to other
+  channels.
+- Stakes: tables for coins, tables "for honour" without stakes, or both. Games between
+  players only move coins around; games against the house need a house edge and a daily
+  limit, or they become a coin tap.
+- Stats do not affect table games (proposed), so a citizen is never at a disadvantage.
+  Later exception worth having: cheating as a skill, with a risk of being caught — a reason
+  to become a full character.
+- Rewards besides coins: a leaderboard per game (leaderboards are already data-driven),
+  titles.
+- One table per player at a time; how many tables may be open at once.
+
+**12. Which games next.** Tavern blackjack is first (N1–N2). 🟡 Candidates after it, with
+the proposed order:
+1. **Races with betting** — the whole server bets, the bot plays an animation (GIFs are
+   built). Least effort for a player; fits a weekly event.
+2. **Arm wrestling / a drinking contest** — "push on or fold" for two.
+3. **Battleships** in the setting's colours (lutren ships against polcan raiders) — the
+   owner's idea. Proposed later, not first: long, two players only, little for spectators.
+4. **Liar's Dice** — built once and dropped (2026-12-02); its code is kept outside the repo
+   in the owner's archive if it is ever wanted back.
+Every game is an original take on its genre, with its own name and look from the setting.
+
+**13. Ruleset review, 2026-11-15 — attributes, races, creation.** 🟡 all, from reading
+`character.md`, `skills.md` and what the code computes:
+- **What each attribute does today.** Agility: melee attack, defence, initiative,
+  Athletics. Constitution: Soak, Health ×2. Strength: +1 damage per full 10, carry weight.
+  Perception: initiative, Awareness, foraging. Charisma: conversations. Intelligence:
+  foraging and identifying. Willpower: +1 Health per 10. Dexterity: nothing.
+- **Agility is overloaded** — it decides hitting, not being hit, and who starts. Proposal:
+  base defence on something else (parry from the weapon skill; dodge from Agility as a
+  style of its own).
+- **Dexterity and Willpower are traps** at creation today. Proposal: the wizard says what
+  each attribute does now, and players get a free re-allocation when those systems arrive.
+- **Bonus breakpoints.** The bonus is `floor(x / 10)`, so points between tens are wasted
+  for Strength and Constitution, and a racial −5 (25 → 20) costs nothing while +5 (25 → 30)
+  gives a full step. Proposal: show the breakpoints in the wizard; decide whether the
+  asymmetry is wanted.
+- **Race barely matters mechanically** (±5 beside 50 free points). Proposal: do not raise
+  the numbers; give each race one signature trait on the existing check-affinity mechanism.
+- **Presets instead of Roles for now**: three or four buttons (Fighter, Scout, Talker,
+  Balanced) that spend the 50 points; manual allocation stays for those who want it.
+- **Weight, height and age stay description only.** An age curve makes everyone pick
+  "prime"; a Health bonus from weight makes everyone pick the heaviest frame.
+- **Attribute growth without an XP shop**: an attribute rises by 1 by itself when the
+  points in the skills that use it reach a threshold; XP is left for talents only.
+- **A skill tree exists only once an activity trains it** — the target of ~30 trees is not
+  a launch list.
+- Rename the abbreviation `END` (Constitution) to `CON`.
+
+**14. Things to drop or put off, from the same review.** 🟡 all:
+- **Hit locations** — in a fight that resolves by itself the player never chooses where to
+  strike; keep them in the narration only.
+- **Fate points** — a reroll needs a decision mid-fight, which an automatic fight does not
+  have. Either they act by themselves ("second wind" once a day) or they go.
+- **Move speed as a travel cost** — a slow race would pay more for every road and be worse
+  at everything. Keep speed for chases and escapes only.
+- **Likes and dislikes on four axes** — keep favourite food only, once cooking exists.
+- **Too many bars**: Health, Stamina, Action Points, Stress/Sanity, hunger, thirst, Fate,
+  XP. Proposal: hunger and thirst become one state ("fed / hungry"), at most three bars
+  visible.
+
+**15. Things to add, from the same review.** 🟡 all:
+- **One way to help each other, earlier than planned** (besides tables): tending a downed
+  player, or lending a hand at someone's travel challenge.
+- **A consequence for being downed.** Today 0 Health costs only the wait; the owner has
+  said penalties are coming. Without them a fight has no stake.
+
+**16. Unlocking the game step by step** (owner, 2026-11-16: "so it is not too much at
+once — things unlock and appear one by one"). ✅ direction, 🟡 shape:
+- **A catalog of unlocks** (`game/data/unlocks.ts`): each entry names what it opens (a hub
+  action, a panel, a shortcut, a command path) and the condition that opens it. The hub and
+  the panels show only what is unlocked; everything else is hidden, not greyed out.
+- **Conditions are read from what the player already has wherever possible**, not stored:
+  "has an approved character" → travel and the arena; "has been to the riverbank" →
+  foraging; "owns an item" → the pack shortcut; "has fought once" → the fighting style.
+  This needs no migration, cannot drift, and existing players see everything at once
+  because their characters already meet the conditions.
+- **Only milestones the data cannot show are stored** — a small sparse list on the
+  **account** (`Account.milestones`, e.g. "finished a first table", "opened the stash
+  once"). On the account, not the character: they describe what the *player* has learned,
+  so a second character does not have to learn the buttons again.
+- **An unlock announces itself once**: a "🔓 New: …" line on top of the hub the first time
+  it appears (the announcement is the stored milestone).
+- **`/profile` shows the list**: what is open, and for the next one or two locked things a
+  hint of how to get there ("Get recognized by the Imperator to leave the tavern").
+- To agree: the order. A first proposal — newcomer: the table only → approved: travel, talk,
+  the stall → first trip: foraging → first find: pack and stash → first fight or the
+  Spire: fighting style and the ladder → skills panel after the first skill point.
+- Fits Rule 2 ("unfinished = hidden"): the same filter hides what is not built and what is
+  not yet unlocked.
+
 ## Known issues
 
+- **Left over from the 2026-11-30 audit** (the rest was fixed, see Done). Each is rare at
+  this scale; worth doing before stakes or a wider opening:
+  - *Answering in time.* The activity router reads the session and the participants before
+    the first answer; `/play` paths, petition submit and the duel challenge also do a few
+    reads first. Fine while the database answers in milliseconds; on a slow Atlas moment
+    the player sees "interaction failed" although the action happened.
+  - *Partial writes.* A duel saves damage, training and the record as separate writes; the
+    Spire pays its reward before moving the rung (a crash between them can pay twice on a
+    rematch); foraging spends AP before granting; regen and the shop reset mark the
+    hour/day as done before doing the work; the scheduler lets a slow job overlap its next
+    run. Before stakes: operation keys and tests that crash after the first write.
+  - *Tactics editor.* Two quick edits of the same plan can overwrite each other.
+  - *Backups.* Taken collection by collection while the game runs, and kept only in
+    `#espionage`. Owner: rehearse a restore into a separate database once, and keep a copy
+    outside Discord. The restore now refuses a malformed dump before touching anything.
+  - *Owner to decide:* which channels may be sent to the AI model (today: every message in
+    `tosche-office`, name triggers anywhere, ambient replies anywhere not silent); and
+    whether `#espionage` should see edited and deleted messages from private channels.
+
 - **Duel engine resolves a whole fight in one function.** Group fights and manual turns
-  need it split into single steps. Planned alongside step 6.
+  need it split into single steps. Planned alongside step 8.
 - **Fight narration runs under the fighters' locks** (30–45 s). The outcome is already
   saved first; the only effect is "character is busy" for the participants meanwhile.
 - **Session state has no version.** A deploy that changes an activity's state shape can
@@ -189,6 +387,43 @@ Needs `npm run deploy` when built.
   seven passed. Probably a timeout on a cold start. If it shows up in CI, find the file.
 
 ## Done
+
+- **2026-12-02** — **Liar's Dice and citizens removed; blackjack drafted.** The owner chose
+  tavern blackjack as the first table game (simpler on Discord: no private panels, playable
+  alone, everyone acts at once). The Liar's Dice table, the `h!tables` board and the citizen
+  door were taken out before reaching players; everything else from 2026-11-16 and
+  2026-11-30 stays (step-guarded buttons, petition ids, the account lock, the audit fixes).
+  The removed code is archived outside the repo (`d:\tmp\toschebot-liars-dice-archive`).
+  Drafted: the blackjack rules (`Ruleset/games.md`), art sets and layered cards
+  (`Ruleset/images.md`), D64–D65, and "Notes between assistants" in this file. No slash
+  definition changed; no migration.
+
+- **2026-11-30** — **Fixes from an outside audit.** Activity buttons name their step, so an
+  old button cannot act on a later step; an exit loses to a step taken meanwhile; a
+  finished journey is counted and chronicled once, however often "finish" is clicked.
+  Tables: a click is acknowledged before anything is stored; a move or a join after the
+  deadline loses to the clock; a failed timer tries again without replacing a newer turn's
+  timer; the table message is painted through
+  one queue (newest state wins, failed edits retried); `h!session` paints an ended table
+  closed; a table whose storing fails takes its message down; private dice name the round;
+  `/play` links straight to the table. Accounts: switching characters holds both
+  characters' locks, citizens and new characters are created one at a time per account,
+  and a refused switch is said out loud. Decree buttons carry a petition id, so an old
+  decree cannot decide a resubmitted petition. Duel challenges: two challengers can no
+  longer both get through, an answer to an old card no longer clears a newer one, and a
+  card older than 10 minutes cannot be accepted. Moderation says when it could NOT delete a
+  message. Bot replies never ping @everyone, @here or roles; the AI pings nobody, answers
+  one message at a time per channel and only to its name as a whole word. `ENV_FILE`
+  pointing at a missing file now stops the bot instead of falling back. Restore checks
+  the dump before wiping anything. No slash definition changed; no migration.
+
+- **2026-11-16** — **Citizens and the first gaming table.** Someone without a character
+  presses a table's button, picks a people and is a citizen: the server nickname, the
+  tavern, no stats needed. `h!tables` posts the board; a table is one public message
+  (seats, bids, whose move, countdown) with private dice on a button. Liar's Dice for 2–6
+  players in a base form, no stakes; a turn lasts 90 s, an unstarted table 10 min; timers
+  survive a restart. A seated character is busy and `/play` points to the table. "Draft"
+  now reads "Citizen". No slash definition changed.
 
 - **2026-11-14** — Code clean-up after a review of the whole codebase, behaviour unchanged:
   the shared steps of every character action in one helper (`_characterAction.ts`, used by
@@ -227,3 +462,5 @@ Needs `npm run deploy` when built.
   the update can still vanish; new ones cannot.
 - `npm run seed-npcs` on the live database if it has no NPCs yet — the stall needs the
   merchant character to exist.
+- If a Liar's Dice table was ever opened on the live bot, end it with `h!session` before
+  deploying this version (its handler is gone).

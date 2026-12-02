@@ -124,6 +124,26 @@ A character exists the moment it's drafted, but a **draft** cannot take characte
 names/personas: the Imperator vets that each character is a real, fitting BtWD persona before
 it can act or appear on ladders. Rejected characters can be edited and resubmitted.
 
+### Citizens — a character in one choice ✅ direction (owner, 2026-11-16) / ⬜ not built
+> Built with the first gaming table and taken out with it on 2026-12-02: a citizen's only
+> door was that table. The first blackjack table needs no character at all
+> ([games.md](games.md)), so citizens return when something needs one — stakes, or the
+> first steps into the town. The rules below stand until then.
+
+An unapproved draft is a **citizen**: a resident of Deltrada who has not been recognized by
+the Imperator. Anyone becomes one by answering a single question — which people they belong
+to — the first time they sit down at a gaming table ([games.md](games.md)). A citizen:
+
+- carries the player's **server name**; a name and persona of one's own come with the full
+  character, which is what approval is for;
+- lives at **the tavern** and stays there — it cannot travel, fight, gather or trade;
+- may sit at gaming tables, where stats do not count;
+- becomes a full character through the ordinary creation wizard and approval — the same
+  character, nothing is lost.
+
+Why: character creation stood between a new player and any fun. The citizen moves it
+behind the first game instead of in front of it, and approval keeps its purpose.
+
 ### Attributes — eight, roll-under scale ✅ set / 🟡 balance *(was P5)*
 Attributes are the **root of every skill tree** (skills.md) and feed derived combat stats
 (combat.md) — they are not themselves a test target; in a test they contribute a **weighted
@@ -421,7 +441,7 @@ consulted by the check/combat engines, so it's never something the player must r
   partial re-open (a quest reward, not a shop item) as a release valve — see skills.md.
 - **Physical/mental state as unbounded free-form lists** — `physicalState[]`/`mentalState[]`
   need a hard catalog (D10/D32) or they'll grow into an unbounded per-character array exactly
-  like the old `gFishing.fish[]` CLAUDE.md warns against. Treat entries as references to a fixed
+  like the old `gFishing.fish[]` (the unbounded-array rule in AGENTS.md). Treat entries as references to a fixed
   catalog of conditions (a scar type, a named Disorder), never free text.
 
 **Expansion ideas:**

@@ -4,6 +4,14 @@ import { activitySessionService } from './activitySessionService.js';
 import type { CharacterDoc } from '../models/character.js';
 import type { CharacterLockManager } from '../../core/locks.js';
 
+/** The lock id that serializes one account's character choices (creating a
+ *  character, switching the active one) — two fast clicks must not create two
+ *  characters or switch past each other. Lives beside character ids in the
+ *  same lock manager; the prefix keeps it apart from them. */
+export function accountLockId(userId: string): string {
+   return `account:${userId}`;
+}
+
 export type SwitchResult =
    | { ok: true }
    | { ok: false; reason: 'not-owned' | 'current-busy' | 'target-busy' };
@@ -60,6 +68,11 @@ export const accountService = {
     * activity session (mid-climb, survives restarts). This guard is
     * what enforces "one user, one live activity at a time". A 0-HP or
     * unapproved character CAN be made active (just can't act).
+    *
+    * The check and the write run holding both characters' locks: starting an
+    * activity holds the character's lock too, so a switch can never slip
+    * between "this character is free" and "this character is now the active
+    * one". The caller must not hold either lock already.
     */
    async setActiveCharacter(userId: string, username: string, characterId: string, locks: CharacterLockManager): Promise<SwitchResult> {
       const target = await characterService.get(characterId);
@@ -67,19 +80,34 @@ export const accountService = {
          return { ok: false, reason: 'not-owned' };
 
       const account = await this.getOrCreate(userId, username);
-      if (account.activeCharacterId && await isCharacterBusy(account.activeCharacterId, locks))
+      const currentId = account.activeCharacterId;
+
+      // A held lock is a short action already running (a fight can narrate for
+      // most of a minute) — refuse rather than wait behind it.
+      if (currentId && locks.isLocked(currentId))
          return { ok: false, reason: 'current-busy' };
-      if (await isCharacterBusy(characterId, locks))
+      if (locks.isLocked(characterId))
          return { ok: false, reason: 'target-busy' };
 
-      await Account.updateOne({ _id: userId }, { $set: { activeCharacterId: characterId } });
-      return { ok: true };
+      return locks.runExclusive(currentId ? [currentId, characterId] : [characterId], async () => {
+         // The active character may have changed while waiting for the locks.
+         const now = await Account.findById(userId).lean<AccountDoc>();
+         if ((now?.activeCharacterId ?? null) !== currentId)
+            return { ok: false, reason: 'current-busy' };
+
+         if (currentId && currentId !== characterId && await activitySessionService.getActiveForParticipant(currentId))
+            return { ok: false, reason: 'current-busy' };
+         if (await activitySessionService.getActiveForParticipant(characterId))
+            return { ok: false, reason: 'target-busy' };
+
+         await Account.updateOne({ _id: userId }, { $set: { activeCharacterId: characterId } });
+         return { ok: true };
+      });
+   },
+
+   /** The id of the character the user controls now, without creating anything. */
+   async activeCharacterId(userId: string): Promise<string | null> {
+      const account = await Account.findById(userId).lean<AccountDoc>();
+      return account?.activeCharacterId ?? null;
    },
 };
-
-async function isCharacterBusy(characterId: string, locks: CharacterLockManager): Promise<boolean> {
-   if (locks.isLocked(characterId))
-      return true;
-
-   return await activitySessionService.getActiveForParticipant(characterId) !== null;
-}

@@ -161,7 +161,7 @@ the other files perform on:
 
 ## Open questions
 
-- **NPC seeding + movement** (root `CLAUDE.md`'s Phase 6C) — NPCs are `Character` docs with
+- **NPC seeding + movement** (`PLAN.md` "Later") — NPCs are `Character` docs with
   `ownerId: null`; nothing populates or moves them along the graph yet, so "who's standing
   here" is currently always players. **Now designed → npcs.md (R18)** (seeding script + hourly
   behavior CRON); this file just provides the graph they move on.
@@ -176,7 +176,7 @@ the other files perform on:
 - **AP costs per action** — travel is wired at a placeholder 0; nothing else spends AP yet;
   whether AP ever needs a cap after all (currently: no).
 - **Ambient/random events** — the account-level `activeGame` opt-out flag (character.md) has no
-  consumer yet; this is its natural home (root `CLAUDE.md`'s backlog "Ambient events" idea).
+  consumer yet; this is its natural home (`PLAN.md` "Later": ambient chat events).
 
 ---
 

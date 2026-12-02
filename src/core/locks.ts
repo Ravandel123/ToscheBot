@@ -4,7 +4,7 @@ type DeferredOp = () => Promise<void>;
 
 /**
  * In-memory per-character mutex + deferred-op queues (single process, single
- * guild — see CLAUDE.md "Concurrency model"). Keyed by Character._id, NOT by
+ * guild — see AGENTS.md "Concurrency model"). Keyed by Character._id, NOT by
  * Discord user id: resources/AP live on characters, and NPCs (ownerId: null)
  * must be lockable too. "One user, one activity at a time" is enforced
  * separately, by the active-character switch guard in accountService.
