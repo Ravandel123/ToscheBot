@@ -102,6 +102,7 @@ file. Balance numbers stay 🟡 until the owner signs them off.
 | `OPENAI_API_KEY` | Optional — AI persona; absent ⇒ AI disabled, bot still runs |
 | `OPENAI_MODEL` | Optional — overrides the default model set in `config.ts` |
 | `AI_TRIGGER_NAMES` | Optional — comma-separated names the AI persona answers to (the local test bot uses `tyril`) |
+| `ART_BASE_URL` | **Not built yet** — optional; the public R2 address remote art loads from; absent ⇒ placeholders (`Ruleset/images.md` §Where art lives) |
 
 ### npm scripts
 
@@ -350,8 +351,9 @@ outcome) is drawn by code and also said in text, never left to a picture alone.
 
 **Where art lives:** git keeps only small files the code needs to run and test (fonts, card
 layers like suit symbols); large art (backgrounds, the dealer, portraits) lives in the
-owner's Cloudflare R2 bucket, is fetched on first use into a local cache, and falls back to
-the drawn placeholder when missing. Never commit a large picture.
+owner's Cloudflare R2 bucket and loads through memory → disk cache → R2 → drawn
+placeholder, with capped caches (the host has 512 MiB of RAM) — `Ruleset/images.md` §Where
+art lives. Keys are immutable (new version = new key). Never commit a large picture.
 
 ## Data model
 

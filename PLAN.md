@@ -92,8 +92,10 @@ write N2 out as build steps.
   catalog: tag every file AI or handmade, add the account setting `art` (all / handmade /
   none) to `/profile`, and a "🖼️ My view" button on the public table message — see
   `Ruleset/images.md` §Art sets. Open: the default value, and how the public message
-  chooses its set. Large art comes from the owner's R2 bucket through a local cache (D66);
-  open: public or private bucket, fetch at start-up or on first use.
+  chooses its set. Large art comes from the owner's R2 bucket through memory and disk caches
+  (D66, `Ruleset/images.md` §Where art lives — built with the first art the table needs);
+  served from the bucket's `r2.dev` address via `ART_BASE_URL` in `.env` (owner: no custom domain
+  for now).
 - **Later onboarding** · 🟡. The tavern is the first place to try something together. Offer
   a separate short path to the plaza and one conversation. Offer race selection when the
   player chooses to create a character. Settle the remaining table choices in "To decide"

@@ -170,6 +170,63 @@ the blank, four suit symbols, the back, and the court portraits. Court portraits
 expensive part (12 in one consistent style); a first deck can do with placeholders and add
 portraits one suit at a time.
 
+### Where art lives — git, R2 and the cache ✅ direction (owner, 2026-12-02) / 🟡 numbers
+Art is split by size (D66), because a picture committed to git stays in its history for
+ever — even after deletion — every clone downloads all of it, and the repo is public (a
+handmade piece whose artist withdraws it can be deleted from a bucket, never from git).
+
+| Where | What | Rule |
+|---|---|---|
+| **Git** (`assets/`) | Small files the code needs to run or test: fonts, card layers such as suit symbols and the card blank | Up to ~100 KB a file, rarely changed |
+| **Cloudflare R2** (the owner's bucket) | Everything else: backgrounds, the dealer, portraits, scenes | Compressed and sized **before** upload — the bot downloads the size it draws at; originals may sit in a separate folder of the bucket |
+
+**Keys never change.** A key once used (`tavern/dealer-v1.png`) always means the same bytes; a
+new version is uploaded under a new key (`-v2`) and the catalog entry moves to it. So a
+cached copy is never stale and is never checked against R2.
+
+**Loading — three tiers, checked in order:**
+
+1. **Memory** — decoded images, least-recently-used out, capped at ~50 MB of decoded pixels.
+   What matters here is the pixel size, not the file size: a 1920×1080 picture takes ~8 MB
+   decoded however small its file is.
+2. **Disk** — a cache folder on the host, least-recently-used out, capped at ~2 GB. A file is
+   written to a temporary name and then renamed, so a restart mid-write never leaves a
+   broken picture.
+3. **R2** — fetched with a short timeout (~3 s). Several requests for the same key share one
+   download. If it does not arrive in time, this render uses the drawn placeholder and the
+   download finishes in the background for next time.
+4. **Nothing** — a missing key or an unreachable bucket gives the drawn placeholder
+   (§Art sets); a render never fails because of art.
+
+Art that is always needed (the dealer, the table) may be fetched at start-up so the first
+player does not meet a placeholder. Composed results (a finished card) may get their own
+memory cache, as `cards.ts` already does. The rest of the game only asks for an asset id
+and gets a picture or a placeholder; it never knows where it came from — one module in
+`game/images/`.
+
+**Why these limits.** The host (Sparkedhost) has **512 MiB of RAM** (the bot uses ~135 MiB)
+and **10 GiB of disk** (~0.8 GiB used, extendable to 15). Disk is plentiful; RAM is the real
+limit — decoded images held without a cap would get the process killed. Check RAM after
+adding anything image-heavy; if the host plan is ever raised, raise RAM, not disk.
+
+**R2's own limits** (free plan, as of 2026-12-02 — check Cloudflare's pricing page): 10 GB
+stored, 1 M writes and 10 M reads a month, downloads always free; above 10 GB ~$0.015 per
+GB a month. The number of files is not limited. With the cache, each file is read from R2
+about once.
+
+**The address ✅ (owner, 2026-12-02): a public bucket on its `r2.dev` address**, no custom
+domain for now. `r2.dev` is rate-limited (hundreds of requests a second) and Cloudflare does
+not recommend it for production, but here the bot reads each file about once and Discord
+receives finished attachments — thousands of times below the limit. Move to a custom domain
+(Cloudflare's cache, no rate limit, rules against abuse) once pictures are shown in Discord
+straight from links in bulk, or once the owner has a domain anyway; only the address
+changes, the keys stay.
+
+**The address is configuration, not code:** `ART_BASE_URL` in `.env` (added with the loader).
+It is not secret, but the repo is public and a known address invites request floods; it also
+lets the test bot use its own bucket. Absent ⇒ every remote asset is its placeholder, the way
+a missing `OPENAI_API_KEY` switches the AI off.
+
 ### Why a code-side catalog, not filenames in the DB (D10)
 Following the project's content-vs-state split: the DB stores only *which* place/event/character
 (a stable id it already stores), never *which file*. The mapping id → image (and id + weather +
@@ -181,14 +238,8 @@ before the art existed renders identically (just text) until the catalog gains a
 
 ## Open questions
 
-- **Hosting — changed by D66 (owner, 2026-12-02):** large art lives in a **Cloudflare R2**
-  bucket, not in git; the repo keeps only small files the code needs to run and test (fonts,
-  card layers such as suit symbols). The bot fetches a remote file on first use into a local
-  cache and draws from there; a missing or unreachable file falls back to the drawn
-  placeholder (§Art sets), so a render never fails. A used key never changes. 🟡 Open: a
-  public bucket (no secret on the bot, Discord can show a link directly) or a private one
-  (keys in `.env`); where the cache lives on the host; whether to fetch everything at
-  start-up or each file on first use. The D46 text below stays for its reasons only.
+- **Hosting — changed by D66 (owner, 2026-12-02):** see §Where art lives. The D46 text below
+  stays for its reasons only.
 - ~~**Hosting / delivery**~~ **Decided (D46, 2026-07-11), replaced for large art by D66:** split by *purpose*, not one global
   choice. Anything the bot's own renderer draws layers **ON** (map bases, avatar-frame overlays,
   board/piece art) is **repo-committed** under `assets/images/`, resolved by a code-side catalog

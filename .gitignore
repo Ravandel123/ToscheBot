@@ -34,3 +34,6 @@ Ruleset/RPG
 
 # Real seed roster (Discord ids, names) — the repo is public; seed-data.ts holds only the template
 src/scripts/seed-data.local.ts
+
+# Large art lives in Cloudflare R2, not git (DECISIONS.md D66); local working copies only
+assets/images/tavern-table-preview.png

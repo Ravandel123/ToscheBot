@@ -72,7 +72,7 @@ Topic files:
 | [professions.md](professions.md) | **Foraging** (identification + misidentification), **fishing**, **gardening**, **cooking** (flavor/texture/likes) |
 | [npcs.md](npcs.md) | **NPCs** = `ownerId:null` Characters: seeding script, hourly behavior CRON, trade, teaming, conversation |
 | [games.md](games.md) | **Gaming tables**: games several players play together (the table, its clock, what is public and what is private); **tavern blackjack** (draft) |
-| [images.md](images.md) | **Optional art** for events/places/characters: text-first with graceful fallback, place variants keyed on weather/time-of-day, **art sets** (AI / handmade / none per player), **playing cards drawn in layers** (presentation, not a mechanic) |
+| [images.md](images.md) | **Optional art** for events/places/characters: text-first with graceful fallback, place variants keyed on weather/time-of-day, **art sets** (AI / handmade / none per player), **playing cards drawn in layers** (presentation, not a mechanic), **where art lives** (small files in git, the rest in R2 behind memory + disk caches) |
 
 Engineering conventions that are *not* game rules (tech stack, concurrency model, file layout,
 how commands/components/services are wired) stay in the root [`AGENTS.md`](../AGENTS.md) —
