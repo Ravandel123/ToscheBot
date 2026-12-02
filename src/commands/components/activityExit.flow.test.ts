@@ -145,7 +145,7 @@ describe('sessions never expire', () => {
 
    it('migration drops the old TTL index and expiresAt, and reruns as a no-op', async () => {
       const sessions = mongoose.connection.db!.collection<{ _id: string } & Record<string, unknown>>('activitysessions');
-      await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }, undefined);
       await sessions.insertOne({ _id: 'legacy', type: 'challenge', participantIds: ['c1'], step: 0, status: 'active', state: {}, expiresAt: new Date('2020-01-01') });
 
       expect((await runMigrations()).modified).toBe(1);
